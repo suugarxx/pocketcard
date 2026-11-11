@@ -1726,7 +1726,7 @@ body { font-size: 15px; }
       '<dl class="slab-stats"><div><dt>ทุนทั้งตู้</dt><dd>' + baht(o.cost) + '</dd></div><div><dt>ขายได้</dt><dd>' + baht(o.rev) + '</dd></div>' +
       '<div><dt>ถ้าขายหมด</dt><dd class="' + (cls(full) === 'zero0' ? '' : cls(full)) + '">' + signed(Math.round(full)) + '</dd></div></dl>' +
       ((g.promos || []).length || o.free ? '<p class="sub">โปร: ' + ((g.promos || []).map(promoText).join(', ') || 'ไม่มี') + (o.free ? ' · แถมไปแล้ว ' + o.free + ' ครั้ง' : '') + '</p>' : '') +
-      '<div class="slab-actions">' + (l.closed ? '' : '<button type="button" class="btn-main sm" data-act2="sell" data-id="' + esc(l.id) + '">ขายสุ่ม ＋</button><button type="button" class="btn-quiet" data-act2="gpromo" data-id="' + esc(l.id) + '">ตั้งค่าตู้</button><button type="button" class="btn-quiet" data-act2="gfix" data-id="' + esc(l.id) + '">ลืมตัดรางวัล?</button>') +
+      '<div class="slab-actions">' + (l.closed ? '' : '<button type="button" class="btn-main sm" data-act2="sell" data-id="' + esc(l.id) + '">ขายสุ่ม ＋</button><button type="button" class="btn-quiet" data-act2="gpromo" data-id="' + esc(l.id) + '">ตั้งค่าตู้</button><button type="button" class="btn-quiet" data-act2="gfix" data-id="' + esc(l.id) + '">แก้ไข/ลบรอบที่ขาย</button>') +
       '<button type="button" class="btn-quiet" data-act="lot-toggle" data-id="' + esc(l.id) + '" aria-expanded="' + open + '">' + (open ? 'ซ่อน' : 'ดูรายการ ' + o.n) + '</button>' +
       '<button type="button" class="btn-quiet" data-act="' + (l.closed ? 'lot-reopen' : 'lot-close') + '" data-id="' + esc(l.id) + '">' + (l.closed ? 'เปิดตู้อีกครั้ง' : 'ปิดตู้') + '</button></div>';
     if (open) html += lotDetail(l, o);
@@ -1782,19 +1782,25 @@ body { font-size: 15px; }
     var e = (S.days[date] ? S.days[date].entries : []).filter(function (x) { return x.id === entryId; })[0];
     var l = e && lotById(e.lot); if (!l || !l.gacha) return;
     var gi = gachaInfo(l, lotStats()[l.id]), mine = e.hits || {};
-    S.sheet = { kind: 'ghits', entry: entryId, date: date, lot: l.id, qty: e.qty || 1, prizes: gi.prizes, mine: mine };
+    var eqty = e.qty || 1, efree = e.freeQty || 0, epaid = e.paidQty || (eqty - efree);
+    S.sheet = { kind: 'ghits', entry: entryId, date: date, lot: l.id, qty: eqty, prizes: gi.prizes, mine: mine, room: gi.left + eqty };
     var sales = gachaSales(l.id);
-    $('shTitle').textContent = 'ตัดรางวัลที่ลูกค้าได้ไป';
+    $('shTitle').textContent = 'แก้ไข / ลบรอบที่ขาย';
     $('shForm').innerHTML =
       '<div class="fgroup"><p class="lbl">ของการสุ่มรอบไหน</p><div class="salepick">' + sales.slice(0, 20).map(function (x) {
         return '<button type="button" class="chip" data-pick="' + esc(x.e.id) + '" data-pdate="' + esc(x.d) + '" aria-pressed="' + (x.e.id === entryId) + '">' + esc(shortDate(x.d)) + (hm(x.e.t) ? ' ' + hm(x.e.t) : '') + ' · ' + esc(x.e.note || ('สุ่ม ' + (x.e.qty || 1) + ' ครั้ง')) + ' · ' + baht(x.e.amount) + '</button>';
       }).join('') + '</div></div>' +
-      '<p class="sub">รอบนี้สุ่ม ' + (e.qty || 1) + ' ครั้ง ใส่รางวัลที่ลูกค้าได้ไปจริง</p>' +
+      '<div class="two">' + fld('ePaid', 'ลูกค้าจ่ายกี่ครั้ง', '<input class="input" id="ePaid" type="number" inputmode="numeric" min="1" value="' + epaid + '">') +
+      fld('eFree', 'แถมกี่ครั้ง', '<input class="input" id="eFree" type="number" inputmode="numeric" min="0" value="' + efree + '">') + '</div>' +
+      fld('eAmt', 'รับเงินทั้งหมด (บาท)', '<input class="input" id="eAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + e.amount + '">') +
+      '<p class="lbl">รางวัลที่ลูกค้าได้ไปจริง</p>' +
       gi.prizes.map(function (p) {
         var cur = mine[p.id] || 0, avail = Math.max(0, p.qty - p.out) + cur;
         return '<div class="hitrow" data-pid="' + esc(p.id) + '"><span><b>' + esc(p.name) + '</b><span class="sub">ให้ได้สูงสุด ' + avail + '</span></span><button type="button" data-hd="-1" aria-label="ลด">−</button><input class="input hq" type="number" inputmode="numeric" min="0" value="' + cur + '" aria-label="จำนวน ' + esc(p.name) + '"><button type="button" data-hd="1" aria-label="เพิ่ม">+</button></div>';
       }).join('') +
-      '<button class="btn-main" type="submit">บันทึก</button>';
+      '<button class="btn-main" type="submit">บันทึกการแก้ไข</button>' +
+      '<button type="button" class="btn-quiet danger" id="eDel" style="height:46px">ลบรอบนี้ทิ้ง (กดผิด)</button>' +
+      '<p class="hint">ลบแล้ว จำนวนครั้งและรางวัลของรอบนี้จะคืนเข้าตู้ และเงินจะถูกหักออกจากยอดขาย</p>';
     showSheet();
   }
   function openGachaPromo(id) {
@@ -1915,7 +1921,7 @@ body { font-size: 15px; }
         rows.push('<li class="erow"><div class="ebtn" style="cursor:default"><span class="eico ' + (e.pending ? 'wait' : isIn ? 'in' : 'out') + '" aria-hidden="true">' + (e.pending ? '…' : isIn ? '+' : '−') + '</span>' +
           '<span class="emain"><span class="ecat">' + esc(e.cat) + (e.pending ? '<span class="tag wait">รอเงินเข้า</span>' : '') + '</span><span class="esub"><span>' + esc(dayLabel(d)) + (hm(e.t) ? ' ' + hm(e.t) : '') + '</span>' + (e.note ? '<span>' + esc(e.note) + '</span>' : '') + '</span></span>' +
           '<span class="eamt ' + (e.pending ? 'wait' : isIn ? 'in' : '') + '">' + (isIn ? '+' : '−') + baht(e.amount) + '</span></div>' +
-          (l.gacha && isIn ? '<div class="erow-act"><button type="button" class="link" data-act2="ghits" data-id="' + esc(e.id) + '" data-date="' + esc(d) + '">แก้รางวัลที่ออกรอบนี้</button></div>' : '') + '</li>');
+          (l.gacha && isIn ? '<div class="erow-act"><button type="button" class="link" data-act2="ghits" data-id="' + esc(e.id) + '" data-date="' + esc(d) + '">แก้ไข / ลบรอบนี้</button></div>' : '') + '</li>');
       });
     });
     var armed = S.armed === 'lot:' + l.id;
@@ -2375,12 +2381,18 @@ body { font-size: 15px; }
         var k = parseInt(r.querySelector('.hq').value, 10) || 0, pz = sh.prizes.filter(function (x) { return x.id === r.dataset.pid; })[0];
         if (k > 0) { nh[r.dataset.pid] = k; ns += k; if (pz && k > Math.max(0, pz.qty - pz.out) + (sh.mine[pz.id] || 0)) bad = pz.name; }
       });
-      if (ns > sh.qty) { shSay('รางวัลมากกว่าจำนวนครั้งที่สุ่ม (' + sh.qty + ')'); return; }
+      var np = parseInt($('ePaid').value, 10) || 0, nf = Math.max(0, parseInt($('eFree').value, 10) || 0), na = r2(parseFloat($('eAmt').value)), nq = np + nf;
+      if (!(np > 0)) { shSay('ใส่จำนวนครั้งที่ลูกค้าจ่าย'); $('ePaid').focus(); return; }
+      if (!(na > 0)) { shSay('ใส่เงินที่รับ'); $('eAmt').focus(); return; }
+      if (nq > sh.room) { shSay('ตู้เหลือไม่พอ ใส่ได้สูงสุด ' + sh.room + ' ครั้ง (รวมแถม)'); return; }
+      if (ns > nq) { shSay('รางวัลมากกว่าจำนวนครั้งที่สุ่ม (' + nq + ')'); return; }
       if (bad) { shSay('รางวัล "' + bad + '" เหลือไม่พอ'); return; }
       if (ns) ent.hits = nh; else delete ent.hits;
       var hn = Object.keys(nh).map(function (k) { var pz = sh.prizes.filter(function (x) { return x.id === k; })[0]; return (pz ? pz.name : 'รางวัล') + ' ' + nh[k]; }).join(', ');
-      ent.note = String(ent.note || '').replace(/ ได้ .*$/, '') + (hn ? ' ได้ ' + hn : '');
-      persist(sh.date); hideSheet(); render(); toast('แก้รางวัลแล้ว');
+      ent.qty = nq; ent.amount = na; ent.unitPrice = r2(na / nq);
+      if (nf) { ent.freeQty = nf; ent.paidQty = np; } else { delete ent.freeQty; delete ent.paidQty; }
+      ent.note = 'สุ่ม ' + nq + ' ครั้ง' + (nf ? ' (จ่าย ' + np + ' แถม ' + nf + ')' : '') + (hn ? ' ได้ ' + hn : '');
+      persist(sh.date); hideSheet(); render(); toast('แก้ไขแล้ว');
       return;
     }
     if (sh.kind === 'gpromo') {
@@ -2613,6 +2625,11 @@ body { font-size: 15px; }
     }
     if (b.id === 'gDraft') { saveGachaDraft(false); return; }
     if (b.dataset.pick) { openGachaHits(b.dataset.pick, b.dataset.pdate); return; }
+    if (b.id === 'eDel') {
+      if (!sh.armDel) { sh.armDel = true; b.textContent = 'กดอีกครั้งเพื่อยืนยันลบ'; b.classList.add('armed'); setTimeout(function () { if (S.sheet === sh) { sh.armDel = false; b.textContent = 'ลบรอบนี้ทิ้ง (กดผิด)'; b.classList.remove('armed'); } }, 4000); return; }
+      var dd = sh.date, di = sh.entry; hideSheet(); removeEntry(dd, di); toast('ลบรอบที่ขายแล้ว คืนเข้าตู้เรียบร้อย');
+      return;
+    }
     if (b.id === 'gpAdd') { var pl2 = readPromos(); pl2.push({ buy: 5, get: 1 }); drawPromos(pl2); calcSheet(); return; }
     if (b.dataset.prm) { var pr2 = readPromos(); pr2.splice(+b.dataset.prm, 1); drawPromos(pr2); calcSheet(); return; }
     if (b.dataset.gp !== undefined) {
