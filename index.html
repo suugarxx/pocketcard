@@ -599,6 +599,43 @@ body { font-size: 15px; }
 .gcount3 .sub { font-size: 12px; overflow-wrap: anywhere; }
 .gcount3 .free { border-color: var(--accent); background: var(--accent-soft); }
 .gcount3 .free b { color: var(--accent); }
+
+.gacts { display: flex; flex-direction: column; gap: 10px; }
+.gsell { width: 100%; height: 54px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 16px rgba(26, 115, 232, .28); }
+.gsell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.gacts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.gact { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-align: left; min-height: 78px; min-width: 0; }
+.gact svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gact span { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.gact small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.gact[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.gclose { align-self: center; border: 0; background: transparent; color: var(--muted); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; padding: 0 12px; }
+
+/* ===== Motion: only in answer to an action (opening, switching, pressing) ===== */
+button, .chip, .tab, .prod, .shortcut, .act-big, .gact, a.pos-link { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; -webkit-tap-highlight-color: transparent; }
+button:active:not(:disabled), .prod:active, a.pos-link:active { transform: scale(.97); }
+.btn-main:active:not(:disabled) { transform: scale(.97); filter: brightness(.95); }
+@media (hover: hover) {
+  .gact:hover, .shortcut:hover, .act-big.buy:hover, .prod:hover, .prow:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(26, 115, 232, .12); }
+  .btn-main:hover, .act-big.sell:hover { filter: brightness(1.06); box-shadow: 0 6px 18px rgba(26, 115, 232, .3); }
+  .btn-quiet:hover { border-color: var(--accent); color: var(--accent); }
+}
+@keyframes fxPanel { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main > .panel:not([hidden]), .pos-panel:not([hidden]) { animation: fxPanel .22s ease-out both; }
+@keyframes fxBg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fxSheet { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet-bg:not([hidden]) { animation: fxBg .18s ease-out both; }
+.sheet-bg:not([hidden]) .sheet { animation: fxSheet .26s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fxToast { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.toast:not([hidden]) { animation: fxToast .2s ease-out both; }
+@keyframes fxFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fill { transform-origin: left center; animation: fxFill .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fxPop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.tab[aria-selected="true"] svg { animation: fxPop .28s ease-out; }
+.chip[aria-pressed="true"] { animation: fxPop .2s ease-out; }
+.slab-more, .prow-more { animation: fxPanel .2s ease-out both; }
+.tab.add .ico { transition: transform .2s ease; }
+.tab.add:active .ico { transform: scale(.9) rotate(90deg); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1753,9 +1790,14 @@ body { font-size: 15px; }
         return '<li class="' + (p.big ? 'isbig' : '') + (lft ? '' : ' done') + '"><span>' + esc(p.name) + (p.big ? ' <span class="tag hit">Hit</span>' : '') + '</span><span class="gcount">' + (p.cost ? 'ทุน ' + baht(p.cost) + ' · ' : '') + 'เหลือ <b>' + lft + '</b>/' + p.qty + '</span></li>';
       }).join('') + '</ul>' + (gi.valTotal ? '<p class="gbox-foot">มูลค่ารางวัลรวม ' + baht(gi.valTotal) + ' · ออกไปแล้ว ' + baht(gi.valOut) + ' · เหลือในตู้ <b>' + baht(gi.valTotal - gi.valOut) + '</b></p>' : '') + '</div>' : '') +
       ((g.promos || []).length ? '<p class="sub">โปรที่ใช้อยู่: ' + g.promos.map(promoText).join(', ') + '</p>' : '') +
-      '<div class="slab-actions">' + (l.closed ? '' : '<button type="button" class="btn-main sm" data-act2="sell" data-id="' + esc(l.id) + '">ขายสุ่ม ＋</button><button type="button" class="btn-quiet" data-act2="gpromo" data-id="' + esc(l.id) + '">ตั้งค่าตู้</button><button type="button" class="btn-quiet" data-act2="gfix" data-id="' + esc(l.id) + '">แก้ไข/ลบรอบที่ขาย</button>') +
-      '<button type="button" class="btn-quiet" data-act="lot-toggle" data-id="' + esc(l.id) + '" aria-expanded="' + open + '">' + (open ? 'ซ่อน' : 'ดูรายการ ' + o.n) + '</button>' +
-      '<button type="button" class="btn-quiet" data-act="' + (l.closed ? 'lot-reopen' : 'lot-close') + '" data-id="' + esc(l.id) + '">' + (l.closed ? 'เปิดตู้อีกครั้ง' : 'ปิดตู้') + '</button></div>';
+      '<div class="gacts">' +
+      (l.closed ? '' : '<button type="button" class="btn-main gsell" data-act2="sell" data-id="' + esc(l.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>ขายสุ่ม</button>') +
+      '<div class="gacts-row">' +
+      (l.closed ? '' : '<button type="button" class="gact" data-act2="gpromo" data-id="' + esc(l.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>ตั้งค่าตู้<small>รางวัล ราคา โปร</small></span></button>' +
+        '<button type="button" class="gact" data-act2="gfix" data-id="' + esc(l.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>แก้ / ลบรอบ<small>รอบที่กดผิด</small></span></button>') +
+      '<button type="button" class="gact" data-act="lot-toggle" data-id="' + esc(l.id) + '" aria-expanded="' + open + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6.5h12M8 12h12M8 17.5h12"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/></svg><span>' + (open ? 'ซ่อนรายการ' : 'ดูรายการ') + '<small>' + o.n + ' รายการ</small></span></button>' +
+      '</div>' +
+      '<button type="button" class="gclose" data-act="' + (l.closed ? 'lot-reopen' : 'lot-close') + '" data-id="' + esc(l.id) + '">' + (l.closed ? 'เปิดตู้อีกครั้ง' : 'ปิดตู้นี้ (ขายจบแล้ว)') + '</button></div>';
     if (open) html += lotDetail(l, o);
     return html + '</div></article>';
   }

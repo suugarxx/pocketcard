@@ -550,6 +550,32 @@ body { font-size: 15px; }
   :root { --bg: #0B0F14; --surface: #19212C; --soft: #222C3A; --line: #364153; --muted: #A7B0BF; }
   .prod, .cline, .ocard, .cgroup, .hero, .plate { border-color: #3A4658; }
 }
+
+/* ===== Motion: only in answer to an action (opening, switching, pressing) ===== */
+button, .chip, .tab, .prod, .shortcut, .act-big, .gact, a.pos-link { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; -webkit-tap-highlight-color: transparent; }
+button:active:not(:disabled), .prod:active, a.pos-link:active { transform: scale(.97); }
+.btn-main:active:not(:disabled) { transform: scale(.97); filter: brightness(.95); }
+@media (hover: hover) {
+  .gact:hover, .shortcut:hover, .act-big.buy:hover, .prod:hover, .prow:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(26, 115, 232, .12); }
+  .btn-main:hover, .act-big.sell:hover { filter: brightness(1.06); box-shadow: 0 6px 18px rgba(26, 115, 232, .3); }
+  .btn-quiet:hover { border-color: var(--accent); color: var(--accent); }
+}
+@keyframes fxPanel { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main > .panel:not([hidden]), .pos-panel:not([hidden]) { animation: fxPanel .22s ease-out both; }
+@keyframes fxBg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fxSheet { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet-bg:not([hidden]) { animation: fxBg .18s ease-out both; }
+.sheet-bg:not([hidden]) .sheet { animation: fxSheet .26s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fxToast { from { opacity: 0; transform: translate(-50%, 12px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.toast:not([hidden]) { animation: fxToast .2s ease-out both; }
+@keyframes fxFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fill { transform-origin: left center; animation: fxFill .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fxPop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.tab[aria-selected="true"] svg { animation: fxPop .28s ease-out; }
+.chip[aria-pressed="true"] { animation: fxPop .2s ease-out; }
+.slab-more, .prow-more { animation: fxPanel .2s ease-out both; }
+.tab.add .ico { transition: transform .2s ease; }
+.tab.add:active .ico { transform: scale(.9) rotate(90deg); }
 </style>
 </head>
 <body class="pos-page">
