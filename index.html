@@ -1365,7 +1365,27 @@ window.FX = (function () {
     S.days = days; S.accounts = st.accounts; S.lots = st.lots; S.products = st.products; S.gdrafts = st.gdrafts; S.extra = st.extra;
     S.lots.forEach(function (l) { syncGachaCost(l); });
     S.mode = 'db';
+    var nAuto = autoReceive();
     render();
+    if (nAuto) toast('เงิน TikTok ครบ ' + TT_DAYS + ' วัน ยืนยันรับเงินให้แล้ว ' + nAuto + ' รายการ');
+  }
+  /* TikTok pays out a fixed number of days after the sale: confirm those automatically */
+  var TT_DAYS = 8;
+  function isTikTok(e) { return e.ch === 'tiktok' || e.cat === 'ขายผ่าน TikTok Shop'; }
+  function autoReceive() {
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), n = 0;
+    Object.keys(S.days).forEach(function (d) {
+      var sale = parseYmd(d); if (!sale || isNaN(sale)) return;
+      var due = new Date(sale.getFullYear(), sale.getMonth(), sale.getDate() + TT_DAYS), hit = false;
+      if (due > today) return;
+      S.days[d].entries.forEach(function (e) {
+        if (e.type !== 'income' || !e.pending || !isTikTok(e)) return;
+        e.pending = false; e.recvDate = ymd(due); e.recvAmount = e.amount; e.autoRecv = true;
+        hit = true; n++;
+      });
+      if (hit) persist(d);
+    });
+    return n;
   }
 
   /* ---------- auth ---------- */
@@ -2459,7 +2479,7 @@ window.FX = (function () {
           '<p id="recvMsg" class="msg err" role="status"></p></div>';
       }
       return '<div class="pitem"><div class="pitem-top"><div class="emain"><span class="ecat">' + esc(e.cat) + '</span>' +
-        '<span class="esub"><span>' + esc(dayLabel(x.d)) + '</span><span>รอมา ' + days + ' วัน</span>' + (lot ? '<span>Lot ' + esc(lot.name) + '</span>' : '') + (e.note ? '<span>' + esc(e.note) + '</span>' : '') + '</span></div>' +
+        '<span class="esub"><span>' + esc(dayLabel(x.d)) + '</span><span>' + (isTikTok(e) ? 'อีก ' + Math.max(1, TT_DAYS - days) + ' วันระบบยืนยันรับเงินให้เอง' : 'รอมา ' + days + ' วัน') + '</span>' + (lot ? '<span>Lot ' + esc(lot.name) + '</span>' : '') + (e.note ? '<span>' + esc(e.note) + '</span>' : '') + '</span></div>' +
         '<span class="eamt wait">' + baht(e.amount) + '</span></div>' +
         (open ? '' : '<div><button type="button" class="btn-quiet" data-act="recv-open" data-id="' + esc(e.id) + '">รับเงินแล้ว</button></div>') + form + '</div>';
     }).join('');
