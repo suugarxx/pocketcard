@@ -924,7 +924,7 @@ window.FX = (function () {
       lotItems(l).forEach(function (it) {
         var nk = String(it.name || '').trim().toLowerCase();
         var pr = S.products.filter(function (p) { return p.id === it.prod; })[0] || S.products.filter(function (p) { return String(p.name).trim().toLowerCase() === nk; })[0];
-        var x = { id: it.id, lot: l, pid: pr ? pr.id : '', price: pr && pr.price > 0 ? pr.price : 0, name: pr ? pr.name : (it.name || l.name), unit: it.unit || 'ชิ้น', qty: Math.max(0, parseInt(it.qty, 10) || 0), cost: parseFloat(it.cost) > 0 ? parseFloat(it.cost) : 0, sold: 0, lastPer: 0, lastT: -1 };
+        var x = { id: it.id, lot: l, hid: !!(pr && pr.hidden), pid: pr ? pr.id : '', price: pr && pr.price > 0 ? pr.price : 0, name: pr ? pr.name : (it.name || l.name), unit: it.unit || 'ชิ้น', qty: Math.max(0, parseInt(it.qty, 10) || 0), cost: parseFloat(it.cost) > 0 ? parseFloat(it.cost) : 0, sold: 0, lastPer: 0, lastT: -1 };
         o.items[x.id] = x; o.list.push(x);
       });
       m[l.id] = o;
@@ -951,7 +951,7 @@ window.FX = (function () {
     var dir = { lot: dl, stockCost: 0, items: {}, list: [] };
     S.products.forEach(function (pr) {
       var st = parseFloat(pr.stock) || 0;
-      var x = { id: pr.id, lot: dl, pid: pr.id, price: pr.price > 0 ? pr.price : 0, name: pr.name, unit: pr.unit || 'ชิ้น', qty: st, cost: 0, sold: 0, lastPer: 0, lastT: -1, costPer: parseFloat(pr.cost) > 0 ? parseFloat(pr.cost) : 0, direct: true };
+      var x = { id: pr.id, lot: dl, hid: !!pr.hidden, pid: pr.id, price: pr.price > 0 ? pr.price : 0, name: pr.name, unit: pr.unit || 'ชิ้น', qty: st, cost: 0, sold: 0, lastPer: 0, lastT: -1, costPer: parseFloat(pr.cost) > 0 ? parseFloat(pr.cost) : 0, direct: true };
       dir.items[x.id] = x;
     });
     Object.keys(S.days).forEach(function (d) {
@@ -1045,7 +1045,7 @@ window.FX = (function () {
     var host = $('prodList');
     if (!S.loaded) { host.innerHTML = ''; return; }
     var q = S.q.trim().toLowerCase();
-    var list = products().filter(function (x) { return !q || (x.name + ' ' + x.lot.name).toLowerCase().indexOf(q) >= 0; });
+    var list = products().filter(function (x) { return !x.hid && (!q || (x.name + ' ' + x.lot.name).toLowerCase().indexOf(q) >= 0); });
     list.sort(function (a, b) { return (b.left > 0) - (a.left > 0) || (a.lot.date < b.lot.date ? 1 : -1); });
     if (!list.length) {
       host.innerHTML = '<div class="empty-card"><p>' + (q ? 'ไม่พบสินค้าที่ค้นหา' : 'ยังไม่มีสินค้า ไปที่หน้าบัญชีแล้วกด "ซื้อของเข้า" เพื่อเพิ่ม lot และของในร้านก่อน') + '</p>' + (q ? '' : '<a class="btn-main sm" href="index.html#lot">ไปเพิ่มสินค้า</a>') + '</div>';

@@ -863,6 +863,10 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .thumb.ph { background: linear-gradient(135deg, hsl(var(--h, 45) 90% 68%), hsl(calc(var(--h, 45) + 40) 85% 60%)); }
 .buddy-say { border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
+
+/* ===== Declutter: one job per page ===== */
+#prodView > #prodRange, #prodView > .psum { display: none; }
+.mrow.extra { display: none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -946,7 +950,7 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
         <div class="mlist">
           <a class="mrow" href="pos.html"><span class="mrow-main"><b>POS รับออเดอร์ออนไลน์</b><small>ใส่ตะกร้า ค่าส่ง รวมส่ง ติดตามการส่ง</small></span><span class="chev" aria-hidden="true">›</span></a>
           <button type="button" class="mrow" id="pendStrip" data-go="money" data-money="pend"><span class="mrow-main"><b>เงินรอเข้า</b><small id="pendStripText"></small></span><span class="mrow-val" id="pendVal">฿0</span><span class="chev" aria-hidden="true">›</span></button>
-          <button type="button" class="mrow" data-go="lot"><span class="mrow-main"><b>ของในร้าน (ราคาทุน)</b><small id="stockLeft"></small></span><span class="mrow-val" id="stockVal">฿0</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="mrow extra" data-go="lot"><span class="mrow-main"><b>ของในร้าน (ราคาทุน)</b><small id="stockLeft"></small></span><span class="mrow-val" id="stockVal">฿0</span><span class="chev" aria-hidden="true">›</span></button>
           <button type="button" class="mrow" data-go="money" data-money="acct"><span class="mrow-main"><b>เงินในบัญชี</b><small>เงินสด ธนาคาร</small></span><span class="chev" aria-hidden="true">›</span></button>
           <button type="button" class="mrow" data-go="add" data-ftype="income"><span class="mrow-main"><b>จดรายรับอื่น</b><small>รายรับที่ไม่ใช่การขายสินค้า</small></span><span class="chev" aria-hidden="true">›</span></button>
         </div>
@@ -1684,7 +1688,7 @@ window.FX = (function () {
     var ds = directStock();
     S.products.forEach(function (pr) {
       var g = get(pr.id, pr.name, pr.unit, pr.id, pr.price), dd = ds[pr.id];
-      g.cat = pr.cat || '';
+      g.cat = pr.cat || ''; g.hidden = !!pr.hidden;
       g.dLeft = dd.left; g.dCost = dd.cost; g.left += dd.left; g.stockVal += dd.left * dd.cost;
       g.qty += dd.stock; if (dd.cost) { g.costSum += dd.cost * Math.max(dd.stock, 0); g.costN += Math.max(dd.stock, 0); }
       if (dd.lastT > g.lastT) { g.lastT = dd.lastT; g.lastPer = dd.lastPer; }
@@ -1732,12 +1736,16 @@ window.FX = (function () {
     var pe = $('pSumProfit'); pe.textContent = signed(Math.round(pf)); pe.className = cls(pf) === 'zero0' ? '' : cls(pf);
     $('pSumStock').textContent = baht(Math.round(sv));
     var host = $('prodList');
-    var cats = PCATS.filter(function (c) { return list.some(function (g) { return g.cat === c; }); });
+    var nHid = list.filter(function (g) { return g.hidden; }).length, hidView = S.pcat === '__hidden' && nHid > 0;
+    if (S.pcat === '__hidden' && !nHid) S.pcat = '';
+    list = list.filter(function (g) { return hidView ? g.hidden : !g.hidden; });
+    var cats = hidView ? [] : PCATS.filter(function (c) { return list.some(function (g) { return g.cat === c; }); });
     $('catFilter').innerHTML = cats.length ? ['<button type="button" class="chip" data-pcat="" aria-pressed="' + (!S.pcat) + '">ทั้งหมด</button>'].concat(cats.map(function (c) {
       return '<button type="button" class="chip" data-pcat="' + esc(c) + '" aria-pressed="' + (S.pcat === c) + '">' + esc(c) + '</button>';
     })).join('') : '';
+    if (nHid) $('catFilter').innerHTML = (cats.length || hidView ? $('catFilter').innerHTML : '') + (hidView ? '<button type="button" class="chip" data-pcat="" aria-pressed="false">‹ กลับไปสินค้าในร้าน</button>' : '') + '<button type="button" class="chip" data-pcat="__hidden" aria-pressed="' + hidView + '">เอาออกแล้ว (' + nHid + ')</button>';
     var q = normName(S.prodQ);
-    var shown = list.filter(function (g) { return (!q || normName(g.name).indexOf(q) >= 0) && (!S.pcat || g.cat === S.pcat); });
+    var shown = list.filter(function (g) { return (!q || normName(g.name).indexOf(q) >= 0) && (!S.pcat || hidView || g.cat === S.pcat); });
     shown.sort(function (a, b) { return (b.left > 0) - (a.left > 0) || (b.rev > 0) - (a.rev > 0) || b.profit - a.profit || (a.name < b.name ? -1 : 1); });
     if (!shown.length) {
       host.innerHTML = '<div class="empty-card wide"><p>' + (q || S.pcat ? 'ไม่พบสินค้า' : 'ยังไม่มีสินค้าในร้าน กด "＋ เพิ่มสินค้า" ใส่ชื่อ รูป ราคา และจำนวนที่มี') + '</p></div>';
@@ -1775,11 +1783,14 @@ window.FX = (function () {
         fld('pvPrice', 'ราคาขายปกติ (ต่อ' + esc(g.unit) + ')', '<input class="input" id="pvPrice" type="number" inputmode="decimal" min="0" step="0.01" value="' + (pr.price || '') + '" placeholder="ไม่บังคับ">') +
         '<div class="fgroup"><p class="lbl">หมวด</p><div class="chips" id="pvCat"></div></div>' +
         '<button class="btn-main" type="submit">บันทึก</button>' +
-        (!g.lots.length && g.qty <= 0 ? '<button type="button" class="btn-quiet danger" id="pvDel" style="height:44px">ลบสินค้านี้</button>' : '') +
+
       '</details>' +
       (g.lots.length ? '<details class="more"><summary>มาจาก lot ไหนบ้าง</summary><ul class="items">' + g.lots.map(function (r) {
         return '<li><span>' + esc(r.lot.name) + (r.lot.closed ? ' (ปิดแล้ว)' : '') + '</span><span class="sub">ขายแล้ว ' + r.x.sold + '/' + r.x.qty + ' ' + esc(r.x.unit) + ' · ทุน ' + baht(Math.round(r.x.costPer * 100) / 100) + '/' + esc(r.x.unit) + '</span></li>';
       }).join('') + '</ul></details>' : '');
+    $('shForm').insertAdjacentHTML('beforeend', pr.hidden
+      ? '<button type="button" class="btn-quiet" id="pvBack" style="height:46px">นำกลับมาไว้ในร้าน</button>'
+      : '<button type="button" class="btn-quiet danger" id="pvDel" style="height:46px">เอาสินค้านี้ออกจากร้าน</button>');
     drawCatChips('pvCat');
     showSheet();
   }
@@ -1792,7 +1803,7 @@ window.FX = (function () {
     if (st.pendN) rows.push('<button type="button" class="mrow warn" data-go="money" data-money="pend"><span class="mrow-main"><b>เงินรอเข้า ' + st.pendN + ' รายการ</b><small>เช็กว่าเงินเข้าแล้วกด "รับเงินแล้ว"</small></span><span class="mrow-val">' + baht(st.pend) + '</span><span class="chev" aria-hidden="true">›</span></button>');
     Object.keys(S.days).forEach(function (d) { S.days[d].entries.forEach(function (e) { if (e.ord && e.ost === 'pack' && !ship[e.ord]) { ship[e.ord] = 1; nShip++; } }); });
     if (nShip) rows.push('<a class="mrow" href="pos.html"><span class="mrow-main"><b>ออเดอร์รอส่ง ' + nShip + ' ออเดอร์</b><small>เปิด POS เพื่อแพ็คและกดส่งแล้ว</small></span><span class="chev" aria-hidden="true">›</span></a>');
-    var low = productStats(function () { return false; }).filter(function (g) { return g.qty > 0 && g.left <= 3; }).sort(function (a, b) { return a.left - b.left; });
+    var low = productStats(function () { return false; }).filter(function (g) { return !g.hidden && g.qty > 0 && g.left <= 3; }).sort(function (a, b) { return a.left - b.left; });
     low.slice(0, 4).forEach(function (g) {
       rows.push('<button type="button" class="mrow" data-pv2="' + esc(g.key) + '">' + thumb(g, 'sm') + '<span class="mrow-main"><b>' + esc(g.name) + '</b><small>' + (g.left ? 'ใกล้หมด เหลือ ' + g.left + ' ' + esc(g.unit) : 'หมดสต็อกแล้ว') + '</small></span><span class="chev" aria-hidden="true">›</span></button>');
     });
@@ -3055,7 +3066,7 @@ window.FX = (function () {
   }
   function drawPicker() {
     var sh = S.sheet, q = normName(sh.q), sell = sh.mode === 'sell';
-    var list = productStats(function () { return false; }).filter(function (g) { return (!q || normName(g.name).indexOf(q) >= 0) && (sell ? true : !!g.id); });
+    var list = productStats(function () { return false; }).filter(function (g) { return !g.hidden && (!q || normName(g.name).indexOf(q) >= 0) && (sell ? true : !!g.id); });
     list.sort(function (a, b) { return (b.left > 0) - (a.left > 0) || (a.name < b.name ? -1 : 1); });
     sh.map = {};
     list.forEach(function (g) { sh.map[g.key] = g; });
@@ -3160,11 +3171,14 @@ window.FX = (function () {
     if (b.id === 'pvPhoto') { S.imgFor = sh.prod; $('imgPick').value = ''; $('imgPick').click(); return; }
     if (b.id === 'pvPhotoDel') { delete S.imgs[sh.prod]; persistImg(sh.prod); var kp0 = sh.prod; render(); openProduct(kp0); toast('ลบรูปแล้ว'); return; }
     if (b.id === 'pvDel') {
-      if (!sh.armDel) { sh.armDel = true; b.textContent = 'กดอีกครั้งเพื่อยืนยันลบ'; return; }
-      var del = sh.prod; S.products = S.products.filter(function (x) { return x.id !== del; });
-      if (S.imgs[del]) { delete S.imgs[del]; persistImg(del); }
-      persistSettings(); hideSheet(); render(); toast('ลบสินค้าแล้ว'); return;
+      if (!sh.armDel) { sh.armDel = true; b.textContent = 'กดอีกครั้งเพื่อยืนยันเอาออก'; return; }
+      var del = sh.prod, used = S.lots.some(function (l) { return (l.items || []).some(function (it) { return it.prod === del; }); }) ||
+        Object.keys(S.days).some(function (d) { return S.days[d].entries.some(function (e) { return e.prod === del; }); });
+      if (used) { var hp = prodById(del); if (hp) hp.hidden = true; }   /* has history: keep the numbers, just hide it */
+      else { S.products = S.products.filter(function (x) { return x.id !== del; }); if (S.imgs[del]) { delete S.imgs[del]; persistImg(del); } }
+      persistSettings(); hideSheet(); render(); toast('เอาสินค้าออกจากร้านแล้ว'); return;
     }
+    if (b.id === 'pvBack') { var bp = prodById(sh.prod); if (bp) delete bp.hidden; persistSettings(); hideSheet(); render(); toast('นำสินค้ากลับมาแล้ว'); return; }
     if (b.id === 'gDraft') { saveGachaDraft(false); return; }
     if (b.dataset.pick) { openGachaHits(b.dataset.pick, b.dataset.pdate); return; }
     if (b.id === 'eDel') {
