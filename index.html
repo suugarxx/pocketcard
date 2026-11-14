@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>บัญชีร้านการ์ด</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#1A73E8">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -666,6 +666,83 @@ main > .panel:not([hidden]), .pos-panel:not([hidden]) { animation: fxPanel .22s 
 .gsold b small { font: 500 14px var(--font-body); color: var(--muted); }
 .gsold-pct { margin-left: auto; font-weight: 600; color: var(--accent) !important; }
 #gSum small { display: block; font-size: 12px; }
+
+/* ===== Atmosphere: aurora background + glass cards ===== */
+html { background: var(--bg); }
+body { background: transparent; position: relative; }
+body::before {
+  content: ""; position: fixed; inset: -20vmax; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(38vmax 38vmax at 18% 12%, var(--au1), transparent 62%),
+    radial-gradient(34vmax 34vmax at 86% 22%, var(--au2), transparent 60%),
+    radial-gradient(40vmax 40vmax at 70% 88%, var(--au3), transparent 62%),
+    radial-gradient(30vmax 30vmax at 8% 80%, var(--au4), transparent 60%);
+  animation: fxAurora 26s ease-in-out infinite alternate;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px); background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%); mask-image: linear-gradient(to bottom, #000, transparent 85%);
+}
+@keyframes fxAurora { from { transform: translate3d(-3%, -2%, 0) rotate(0deg); } to { transform: translate3d(3%, 3%, 0) rotate(8deg); } }
+:root {
+  --au1: rgba(26, 115, 232, .22); --au2: rgba(124, 92, 255, .18); --au3: rgba(0, 184, 217, .16); --au4: rgba(255, 92, 138, .10);
+  --dot: rgba(31, 41, 55, .10);
+  --glass: rgba(255, 255, 255, .78); --glass-line: rgba(255, 255, 255, .9); --glass-shadow: 0 8px 28px rgba(31, 60, 120, .10);
+  --hero-ink: #FFFFFF; --hero-muted: rgba(255, 255, 255, .78); --hero-good: #9BF5C8; --hero-bad: #FFC2C2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #070B14;
+    --au1: rgba(46, 124, 255, .30); --au2: rgba(134, 92, 255, .26); --au3: rgba(0, 200, 230, .18); --au4: rgba(255, 80, 140, .12);
+    --dot: rgba(255, 255, 255, .07);
+    --glass: rgba(22, 30, 46, .66); --glass-line: rgba(255, 255, 255, .10); --glass-shadow: 0 10px 34px rgba(0, 0, 0, .45);
+  }
+}
+/* glass surfaces */
+.shortcut, .plate, .prow, .ocard, .prod, .cline, .irow, .psum, details.more, .cgroup, .slab, .act-big.buy, .pos-link, .draft, .gact, .authbox {
+  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+}
+@media (prefers-color-scheme: dark) {
+  .shortcut, .plate, .prow, .ocard, .prod, .cline, .irow, .psum, details.more, .cgroup, .slab, .act-big.buy, .pos-link, .draft, .gact, .authbox { border-color: rgba(255, 255, 255, .12); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .07); }
+}
+.slab { overflow: hidden; }
+.slab-label { background: linear-gradient(90deg, var(--accent-soft), transparent 80%); border-left: 0; position: relative; }
+.slab-label::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #1A73E8, #7C5CFF); }
+.slab.closed .slab-label::before { background: var(--line); }
+.bar { background: transparent; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.tabbar-in { background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-top: 1px solid var(--glass-line); }
+.sheet { background: var(--bg); background-image: radial-gradient(60% 40% at 80% 0%, var(--au2), transparent 70%), radial-gradient(60% 40% at 0% 10%, var(--au1), transparent 70%); border: 1px solid var(--glass-line); border-bottom: 0; }
+.sheet-bg { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.input { background: var(--glass); }
+.seg { background: var(--glass); border: 1px solid var(--glass-line); }
+.gmoney, .gbox { background: var(--glass); }
+.gstat > div, .gcount3 > div, .stockbox, .gbox-title, .gbox-foot, .gmoney .sum { background: rgba(127, 150, 190, .12); }
+.gcount3 .free { background: var(--accent-soft); }
+
+/* hero: glowing gradient card */
+.hero {
+  color: var(--hero-ink); border: 0;
+  background: linear-gradient(135deg, #1A73E8 0%, #3B5BFF 45%, #7C5CFF 100%);
+  box-shadow: 0 16px 40px rgba(59, 91, 255, .38), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.hero::before { content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .28), transparent 65%); pointer-events: none; }
+.hero-label, .hero-sub, .hero-note, .hero-stats dt, .hero-stats small { color: var(--hero-muted); }
+.hero-num, .hero-stats dd { color: var(--hero-ink); }
+.hero-num.pos { color: var(--hero-ink); } .hero-num.neg { color: var(--hero-bad); }
+.hero-sub b.pos { color: var(--hero-good); } .hero-sub b.neg { color: var(--hero-bad); }
+.hero-stats > div { background: rgba(255, 255, 255, .14); border-left-color: rgba(255, 255, 255, .8); }
+.hero-stats > div:nth-child(2) { border-left-color: #FFD166; }
+.hero-stats > div:nth-child(3) { border-left-color: #FF9AA2; }
+
+/* primary buttons: gradient */
+.btn-main, .act-big.sell, .cartbtn, .tab.add .ico { background: linear-gradient(135deg, #1A73E8, #5B5BFF); color: #fff; }
+.act-big.sell { box-shadow: 0 10px 26px rgba(59, 91, 255, .32); }
+.gnow { border: 1px solid rgba(255, 180, 60, .35); }
+.gnow.ok { border-color: rgba(60, 200, 130, .4); }
+@media (min-width: 960px) { .tabbar-in { border-right: 1px solid var(--glass-line); } }
+.authbox { padding: 24px 20px; border-radius: 18px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
