@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>POS ร้านการ์ด</title>
+<title>Pokercard POS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1A73E8">
 <link rel="icon" href="icons/icon-192.png">
@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="ร้านการ์ด">
+<meta name="apple-mobile-web-app-title" content="Pokercard">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
@@ -679,13 +679,21 @@ body::after {
 /* confetti shapes */
 .fx-bit.star { width: 15px; height: 15px; border-radius: 0; clip-path: polygon(50% 0, 62% 35%, 98% 35%, 68% 57%, 79% 92%, 50% 70%, 21% 92%, 32% 57%, 2% 35%, 38% 35%); }
 .fx-bit.bolt { width: 12px; height: 18px; border-radius: 0; clip-path: polygon(60% 0, 10% 55%, 45% 55%, 30% 100%, 90% 40%, 55% 40%); background: #FFC53D !important; }
+
+.thumb { display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 10px; width: 46px; height: 46px; background: var(--soft); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.ph { background: linear-gradient(135deg, #1A73E8, #7C5CFF); color: #fff; font: 700 20px var(--font-display); }
+.prod { justify-content: flex-start; }
+.prod .prod-main { flex: 1; }
+.bar h1 { background: linear-gradient(90deg, #1A73E8, #7C5CFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) { .bar h1 { background-image: linear-gradient(90deg, #7FB0FF, #B9A4FF); } }
 </style>
 </head>
 <body class="pos-page">
 <div class="shell">
   <section id="auth" hidden>
     <div class="authbox">
-      <h1>POS ร้านการ์ด</h1>
+      <h1>Pokercard POS</h1>
       <p class="sub" id="authLead">เข้าสู่ระบบด้วยบัญชีเดียวกับเว็บบัญชีร้าน</p>
       <form id="authForm" class="authform" novalidate>
         <div class="field"><label for="aEmail">อีเมล</label><input class="input" id="aEmail" type="email" autocomplete="email" inputmode="email"></div>
@@ -876,7 +884,7 @@ window.FX = (function () {
       lotItems(l).forEach(function (it) {
         var nk = String(it.name || '').trim().toLowerCase();
         var pr = S.products.filter(function (p) { return p.id === it.prod; })[0] || S.products.filter(function (p) { return String(p.name).trim().toLowerCase() === nk; })[0];
-        var x = { id: it.id, lot: l, price: pr && pr.price > 0 ? pr.price : 0, name: pr ? pr.name : (it.name || l.name), unit: it.unit || 'ชิ้น', qty: Math.max(0, parseInt(it.qty, 10) || 0), cost: parseFloat(it.cost) > 0 ? parseFloat(it.cost) : 0, sold: 0, lastPer: 0, lastT: -1 };
+        var x = { id: it.id, lot: l, pid: pr ? pr.id : '', price: pr && pr.price > 0 ? pr.price : 0, name: pr ? pr.name : (it.name || l.name), unit: it.unit || 'ชิ้น', qty: Math.max(0, parseInt(it.qty, 10) || 0), cost: parseFloat(it.cost) > 0 ? parseFloat(it.cost) : 0, sold: 0, lastPer: 0, lastT: -1 };
         o.items[x.id] = x; o.list.push(x);
       });
       m[l.id] = o;
@@ -903,7 +911,7 @@ window.FX = (function () {
     var dir = { lot: dl, stockCost: 0, items: {}, list: [] };
     S.products.forEach(function (pr) {
       var st = parseFloat(pr.stock) || 0;
-      var x = { id: pr.id, lot: dl, price: pr.price > 0 ? pr.price : 0, name: pr.name, unit: pr.unit || 'ชิ้น', qty: st, cost: 0, sold: 0, lastPer: 0, lastT: -1, costPer: parseFloat(pr.cost) > 0 ? parseFloat(pr.cost) : 0, direct: true };
+      var x = { id: pr.id, lot: dl, pid: pr.id, price: pr.price > 0 ? pr.price : 0, name: pr.name, unit: pr.unit || 'ชิ้น', qty: st, cost: 0, sold: 0, lastPer: 0, lastT: -1, costPer: parseFloat(pr.cost) > 0 ? parseFloat(pr.cost) : 0, direct: true };
       dir.items[x.id] = x;
     });
     Object.keys(S.days).forEach(function (d) {
@@ -966,7 +974,13 @@ window.FX = (function () {
     ]);
     if (r[0].error || r[1].error) { notice('โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้านี้'); return; }
     var days = {};
-    (r[0].data || []).forEach(function (row) { if (Array.isArray(row.entries) && row.entries.length) days[row.day] = { entries: row.entries }; });
+    var imgs = {};
+    (r[0].data || []).forEach(function (row) {
+      if (!Array.isArray(row.entries) || !row.entries.length) return;
+      if (String(row.day).indexOf('img:') === 0) { if (row.entries[0] && row.entries[0].img) imgs[String(row.day).slice(4)] = row.entries[0].img; return; }
+      days[row.day] = { entries: row.entries };
+    });
+    S.imgs = imgs;
     var raw = r[1].data ? r[1].data.accounts : null, a = null, l = [];
     if (Array.isArray(raw)) a = raw; else if (raw && Array.isArray(raw.accounts)) { a = raw.accounts; l = Array.isArray(raw.lots) ? raw.lots : []; S.products = Array.isArray(raw.products) ? raw.products : []; if (raw.promo) S.promo = raw.promo; }
     S.days = days; S.accounts = (a && a.length) ? a : defaultAccts(); S.lots = l; S.loaded = true;
@@ -1001,6 +1015,7 @@ window.FX = (function () {
       var inCart = S.cart.filter(function (c) { return c.lot === x.lot.id && c.item === x.id; })[0];
       var out = x.left - (inCart ? inCart.qty : 0) <= 0;
       return '<button type="button" class="prod' + (out ? ' out' : '') + '" data-add="' + esc(x.lot.id) + '|' + esc(x.id) + '"' + (x.left <= 0 ? ' disabled' : '') + '>' +
+        ((S.imgs || {})[x.pid] ? '<span class="thumb"><img src="' + S.imgs[x.pid] + '" alt="" loading="lazy"></span>' : '<span class="thumb ph" aria-hidden="true">' + esc(String(x.name).charAt(0).toUpperCase()) + '</span>') +
         '<span class="prod-main"><b>' + esc(x.name) + '</b><span class="sub">' + (x.direct ? '' : esc(x.lot.name) + ' · ') + 'เหลือ ' + x.left + ' ' + esc(x.unit) + '</span></span>' +
         '<span class="prod-side">' + ((x.lastPer || x.price) ? '<b>' + baht(Math.round((x.lastPer || x.price) * 100) / 100) + '</b>' : '<span class="sub">ตั้งราคาตอนจ่าย</span>') +
         (inCart ? '<span class="incart">ในตะกร้า ' + inCart.qty + '</span>' : '<span class="plus" aria-hidden="true">＋</span>') + '</span></button>';

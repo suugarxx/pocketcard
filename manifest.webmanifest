@@ -1,6 +1,6 @@
 {
-  "name": "บัญชีร้านการ์ด",
-  "short_name": "ร้านการ์ด",
+  "name": "Pokercard",
+  "short_name": "Pokercard",
   "description": "บันทึกซื้อ box ขายซอง และดูกำไรแต่ละ lot",
   "lang": "th",
   "start_url": "./#home",
