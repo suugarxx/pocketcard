@@ -578,6 +578,27 @@ body { font-size: 15px; }
 
 .salepick { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
 .salepick .chip { text-align: left; border-radius: 10px; }
+
+.gnow { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); }
+.gnow.ok { background: var(--good-bg); color: var(--good); }
+.gnow span { font-size: 14px; font-weight: 500; }
+.gnow b { font: 700 2rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gnow small { font-size: 13px; }
+.gmoney { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.gmoney > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--line); }
+.gmoney > div:first-child { border-top: 0; }
+.gmoney dt { color: var(--muted); font-size: 14px; }
+.gmoney dd { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gmoney .sum { background: var(--soft); }
+.gmoney .sum dt { color: var(--ink); font-weight: 600; }
+.gmoney .sum dd { font: 700 17px var(--font-display); }
+.gmoney .proj dt { font-size: 13px; }
+.gcount3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gcount3 > div { display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); min-width: 0; }
+.gcount3 b { font: 700 22px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.gcount3 .sub { font-size: 12px; overflow-wrap: anywhere; }
+.gcount3 .free { border-color: var(--accent); background: var(--accent-soft); }
+.gcount3 .free b { color: var(--accent); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1709,13 +1730,21 @@ body { font-size: 15px; }
     var gi = gachaInfo(l, o), g = gi.g, open = !!S.lotOpen[l.id], pc = cls(o.profit);
     var pct = Math.min(100, Math.round(o.sold / g.tickets * 100));
     var full = o.rev + gi.left * g.price - o.cost, need = g.price > 0 ? Math.ceil(Math.max(0, o.gap) / g.price) : 0;
-    var status = o.gap <= 0
-      ? '<p class="lot-status ok">✓ คืนทุนแล้ว ได้เงินเกินทุนมา ' + baht(-o.gap) + '</p>'
-      : '<p class="lot-status">ขายอีกประมาณ ' + need + ' ครั้งถึงจะคืนทุน (ยังขาด ' + baht(Math.round(o.gap)) + ')</p>';
+    var free = o.free || 0, paid = Math.max(0, o.sold - free), net = o.rev - o.cost;
+    var head = net >= 0
+      ? '<div class="gnow ok"><span>ตู้นี้กำไรแล้ว</span><b>' + signed(Math.round(net)) + '</b></div>'
+      : '<div class="gnow"><span>ยังไม่คืนทุน ขาดอีก</span><b>' + baht(Math.round(-net)) + '</b><small>ขายอีกประมาณ ' + need + ' ครั้งจะคืนทุน</small></div>';
     var html = '<article class="slab' + (l.closed ? ' closed' : '') + '"><header class="slab-label"><span class="slab-name">🎰 ' + esc(l.name) + '</span><span class="slab-date">' + baht(g.price) + '/ครั้ง</span></header>' +
-      '<div class="slab-body"><div class="slab-profit"><span class="sub">' + (l.closed ? 'กำไรของตู้นี้' : 'กำไรจากที่ขายแล้ว') + '</span><b class="' + (pc === 'zero0' ? '' : pc) + '">' + (pc === 'zero0' ? baht(0) : signed(Math.round(o.profit))) + '</b></div>' +
-      '<div class="track" role="img" aria-label="ขายแล้ว ' + o.sold + ' จาก ' + g.tickets + ' ครั้ง"><div class="fill in" style="width:' + pct + '%"></div></div>' +
-      '<p class="sub">ขายแล้ว <b>' + o.sold + '/' + g.tickets + '</b> ครั้ง · เหลือ ' + gi.left + ' ครั้ง' + (o.pend > 0 ? ' · รอเงินเข้า ' + baht(o.pend) : '') + '</p>' + status +
+      '<div class="slab-body">' + head +
+      '<dl class="gmoney"><div><dt>ขายได้แล้ว</dt><dd>' + baht(o.rev) + '</dd></div>' +
+      '<div><dt>ทุนทั้งตู้</dt><dd>− ' + baht(o.cost) + '</dd></div>' +
+      '<div class="sum"><dt>' + (net >= 0 ? 'กำไรตอนนี้' : 'ยังขาด') + '</dt><dd class="' + (net >= 0 ? 'pos' : 'warn-num') + '">' + (net >= 0 ? signed(Math.round(net)) : baht(Math.round(-net))) + '</dd></div>' +
+      (l.closed ? '' : '<div class="proj"><dt>ถ้าขายที่เหลือหมด จะได้กำไร</dt><dd class="' + (cls(full) === 'zero0' ? '' : cls(full)) + '">' + signed(Math.round(full)) + '</dd></div>') + '</dl>' +
+      (o.pend > 0 ? '<p class="sub">ในยอดขายมีเงินรอเข้า ' + baht(o.pend) + '</p>' : '') +
+      '<div class="track" role="img" aria-label="ออกจากตู้แล้ว ' + o.sold + ' จาก ' + g.tickets + ' ครั้ง"><div class="fill in" style="width:' + pct + '%"></div></div>' +
+      '<div class="gcount3"><div><span class="sub">ลูกค้าจ่ายเงิน</span><b>' + paid + '</b><span class="sub">ครั้ง</span></div>' +
+      '<div class="free"><span class="sub">แถมฟรีไปแล้ว</span><b>' + free + '</b><span class="sub">ครั้ง' + (free ? ' (' + baht(free * g.price) + ')' : '') + '</span></div>' +
+      '<div><span class="sub">เหลือในตู้</span><b>' + gi.left + '</b><span class="sub">จาก ' + g.tickets + ' ครั้ง</span></div></div>' +
       '<div class="gstat"><div><span class="sub">Hit เหลือในตู้</span><b>' + gi.hitLeft + '/' + gi.hitTotal + '</b></div>' +
       '<div><span class="sub">โอกาสได้ Hit ตอนนี้</span><b>' + (gi.left && !gi.tooMany ? (Math.round(gi.rate * 1000) / 10) + '%' : '–') + '</b>' + (gi.left && gi.hitLeft && !gi.tooMany ? '<span class="sub">ประมาณ 1 ใน ' + (Math.round(gi.left / gi.hitLeft * 10) / 10) + ' ครั้ง</span>' : '') + '</div></div>' +
       (gi.tooMany ? '<p class="gwarn">รางวัลที่ติ๊กเป็น Hit มีมากกว่าจำนวนครั้ง (' + gi.hitTotal + ' > ' + g.tickets + ') กด "ตั้งค่าตู้" แล้วเอาติ๊ก "รางวัลใหญ่ (Hit)" ออกจากรางวัลทั่วไป เช่น Energy</p>' : '') +
@@ -1723,9 +1752,7 @@ body { font-size: 15px; }
         var lft = Math.max(0, p.qty - p.out);
         return '<li class="' + (p.big ? 'isbig' : '') + (lft ? '' : ' done') + '"><span>' + esc(p.name) + (p.big ? ' <span class="tag hit">Hit</span>' : '') + '</span><span class="gcount">' + (p.cost ? 'ทุน ' + baht(p.cost) + ' · ' : '') + 'เหลือ <b>' + lft + '</b>/' + p.qty + '</span></li>';
       }).join('') + '</ul>' + (gi.valTotal ? '<p class="gbox-foot">มูลค่ารางวัลรวม ' + baht(gi.valTotal) + ' · ออกไปแล้ว ' + baht(gi.valOut) + ' · เหลือในตู้ <b>' + baht(gi.valTotal - gi.valOut) + '</b></p>' : '') + '</div>' : '') +
-      '<dl class="slab-stats"><div><dt>ทุนทั้งตู้</dt><dd>' + baht(o.cost) + '</dd></div><div><dt>ขายได้</dt><dd>' + baht(o.rev) + '</dd></div>' +
-      '<div><dt>ถ้าขายหมด</dt><dd class="' + (cls(full) === 'zero0' ? '' : cls(full)) + '">' + signed(Math.round(full)) + '</dd></div></dl>' +
-      ((g.promos || []).length || o.free ? '<p class="sub">โปร: ' + ((g.promos || []).map(promoText).join(', ') || 'ไม่มี') + (o.free ? ' · แถมไปแล้ว ' + o.free + ' ครั้ง' : '') + '</p>' : '') +
+      ((g.promos || []).length ? '<p class="sub">โปรที่ใช้อยู่: ' + g.promos.map(promoText).join(', ') + '</p>' : '') +
       '<div class="slab-actions">' + (l.closed ? '' : '<button type="button" class="btn-main sm" data-act2="sell" data-id="' + esc(l.id) + '">ขายสุ่ม ＋</button><button type="button" class="btn-quiet" data-act2="gpromo" data-id="' + esc(l.id) + '">ตั้งค่าตู้</button><button type="button" class="btn-quiet" data-act2="gfix" data-id="' + esc(l.id) + '">แก้ไข/ลบรอบที่ขาย</button>') +
       '<button type="button" class="btn-quiet" data-act="lot-toggle" data-id="' + esc(l.id) + '" aria-expanded="' + open + '">' + (open ? 'ซ่อน' : 'ดูรายการ ' + o.n) + '</button>' +
       '<button type="button" class="btn-quiet" data-act="' + (l.closed ? 'lot-reopen' : 'lot-close') + '" data-id="' + esc(l.id) + '">' + (l.closed ? 'เปิดตู้อีกครั้ง' : 'ปิดตู้') + '</button></div>';
