@@ -665,7 +665,6 @@ main > .panel:not([hidden]), .pos-panel:not([hidden]) { animation: fxPanel .22s 
 .gsold b { font: 700 24px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .gsold b small { font: 500 14px var(--font-body); color: var(--muted); }
 .gsold-pct { margin-left: auto; font-weight: 600; color: var(--accent) !important; }
-#gSum small { display: block; font-size: 12px; }
 
 /* ===== Atmosphere: aurora background + glass cards ===== */
 html { background: var(--bg); }
@@ -743,6 +742,10 @@ body::after {
 .gnow.ok { border-color: rgba(60, 200, 130, .4); }
 @media (min-width: 960px) { .tabbar-in { border-right: 1px solid var(--glass-line); } }
 .authbox { padding: 24px 20px; border-radius: 18px; }
+
+.gtot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gtot > div { display: flex; flex-direction: column; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); min-width: 0; }
+.gtot b { font: 700 22px/1.2 var(--font-display); font-variant-numeric: tabular-nums; color: var(--accent); overflow-wrap: anywhere; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -927,7 +930,6 @@ body::after {
     <!-- เงิน -->
     <section class="panel" id="p-gacha" role="tabpanel" aria-label="ตู้สุ่ม" hidden>
       <button type="button" class="btn-main" data-act2="gacha">＋ เปิดตู้ใหม่</button>
-      <dl class="psum" id="gSum" hidden><div><dt>ขายสุ่มวันนี้</dt><dd id="gSumToday">฿0</dd><small class="sub" id="gSumTodayN"></small></div><div><dt>ขายรวมทุกตู้</dt><dd id="gSumAll">฿0</dd><small class="sub" id="gSumAllN"></small></div><div><dt>กำไรรวม</dt><dd id="gSumNet">฿0</dd></div></dl>
       <div class="panel" id="gDrafts"></div>
       <div class="panel" id="gachaList"></div>
       <details class="more" id="gachaClosedBox" hidden><summary id="gachaClosedSum">ตู้ที่ปิดแล้ว</summary><div class="panel" id="gachaClosed"></div></details>
@@ -1917,14 +1919,6 @@ window.FX = (function () {
       host.innerHTML = open.length ? open.map(function (l) { return gachaCard(l, ls[l.id]); }).join('')
         : '<div class="empty-card"><p>ยังไม่มีตู้ที่เปิดอยู่ กด "เปิดตู้ใหม่" ใส่ทุนทั้งตู้ จำนวนครั้ง ราคา และรางวัล</p></div>';
     }
-    var today = ymd(new Date()), tRev = 0, tN = 0, aRev = 0, aN = 0, aNet = 0, gIds = {};
-    open.forEach(function (l) { gIds[l.id] = 1; aRev += ls[l.id].rev; aN += ls[l.id].sold; aNet += ls[l.id].rev - ls[l.id].cost; });
-    all.forEach(function (l) { gIds[l.id] = gIds[l.id] || 2; });
-    (S.days[today] ? S.days[today].entries : []).forEach(function (e) { if (e.type === 'income' && gIds[e.lot]) { tRev += e.amount; tN += e.qty || 1; } });
-    $('gSum').hidden = !all.length;
-    $('gSumToday').textContent = baht(tRev); $('gSumTodayN').textContent = tN + ' ครั้ง';
-    $('gSumAll').textContent = baht(aRev); $('gSumAllN').textContent = aN + ' ครั้ง';
-    var ne = $('gSumNet'); ne.textContent = aNet >= 0 ? signed(Math.round(aNet)) : 'ขาด ' + baht(Math.round(-aNet)); ne.className = aNet >= 0 ? 'pos' : 'warn-num';
     var drs = (S.gdrafts || []).slice().sort(function (a, b) { return b.at - a.at; });
     $('gDrafts').innerHTML = drs.length ? '<h3 class="sec-title">แบบร่าง (ยังไม่เปิดตู้)</h3>' + drs.map(function (d) {
       var val = (d.prizes || []).reduce(function (a, x) { return a + (x.cost || 0) * (x.qty || 0); }, 0), armed = S.armed === 'dr:' + d.id;
@@ -1940,6 +1934,8 @@ window.FX = (function () {
     var pct = Math.min(100, Math.round(o.sold / g.tickets * 100));
     var full = o.rev + gi.left * g.price - o.cost, need = g.price > 0 ? Math.ceil(Math.max(0, o.gap) / g.price) : 0;
     var free = o.free || 0, paid = Math.max(0, o.sold - free), net = o.rev - o.cost;
+    var tdRev = 0, tdN = 0, tdDay = S.days[ymd(new Date())];
+    (tdDay ? tdDay.entries : []).forEach(function (e) { if (e.type === 'income' && e.lot === l.id) { tdRev += e.amount; tdN += e.qty || 1; } });
     var head = net >= 0
       ? '<div class="gnow ok"><span>ตู้นี้กำไรแล้ว</span><b>' + signed(Math.round(net)) + '</b></div>'
       : '<div class="gnow"><span>ยังไม่คืนทุน ขาดอีก</span><b>' + baht(Math.round(-net)) + '</b><small>ขายอีกประมาณ ' + need + ' ครั้งจะคืนทุน</small></div>';
@@ -1950,6 +1946,8 @@ window.FX = (function () {
       '<div class="sum"><dt>' + (net >= 0 ? 'กำไรตอนนี้' : 'ยังขาด') + '</dt><dd class="' + (net >= 0 ? 'pos' : 'warn-num') + '">' + (net >= 0 ? signed(Math.round(net)) : baht(Math.round(-net))) + '</dd></div>' +
       (l.closed ? '' : '<div class="proj"><dt>ถ้าขายที่เหลือหมด จะได้กำไร</dt><dd class="' + (cls(full) === 'zero0' ? '' : cls(full)) + '">' + signed(Math.round(full)) + '</dd></div>') + '</dl>' +
       (o.pend > 0 ? '<p class="sub">ในยอดขายมีเงินรอเข้า ' + baht(o.pend) + '</p>' : '') +
+      '<div class="gtot"><div><span class="sub">ขายรวมตู้นี้</span><b>' + baht(o.rev) + '</b><span class="sub">' + o.sold + ' ครั้ง (รวมแถม)</span></div>' +
+      '<div><span class="sub">วันนี้ตู้นี้ขายได้</span><b>' + baht(tdRev) + '</b><span class="sub">' + tdN + ' ครั้ง</span></div></div>' +
       '<div class="gsold"><span>ขายไปแล้วทั้งหมด</span><b>' + o.sold + ' <small>/ ' + g.tickets + ' ครั้ง</small></b><span class="gsold-pct">' + pct + '%</span></div>' +
       '<div class="track" role="img" aria-label="ออกจากตู้แล้ว ' + o.sold + ' จาก ' + g.tickets + ' ครั้ง"><div class="fill in" style="width:' + pct + '%"></div></div>' +
       '<div class="gcount3"><div><span class="sub">ลูกค้าจ่ายเงิน</span><b>' + paid + '</b><span class="sub">ครั้ง</span></div>' +
