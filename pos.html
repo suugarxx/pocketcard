@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pocketcard POS</title>
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFCB3D">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -727,6 +728,9 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .thumb.ph { background: linear-gradient(135deg, hsl(var(--h, 45) 90% 68%), hsl(calc(var(--h, 45) + 40) 85% 60%)); }
 .buddy-say { border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
+
+:root { color-scheme: light dark; }
+.thumb.ph { background: #FFE9A8; color: #B8730A; }
 </style>
 </head>
 <body class="pos-page">
