@@ -746,6 +746,34 @@ body::after {
 .gtot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .gtot > div { display: flex; flex-direction: column; padding: 12px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent-soft); min-width: 0; }
 .gtot b { font: 700 22px/1.2 var(--font-display); font-variant-numeric: tabular-nums; color: var(--accent); overflow-wrap: anywhere; }
+
+/* shop actions + product picker */
+.act-big svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; }
+.act-big.buy svg { stroke: var(--accent); }
+.act-big { min-height: 112px; }
+.pklist { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; padding: 2px; }
+.pk { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; min-height: 62px; border-radius: 12px; border: 1px solid var(--glass-line, var(--line)); background: var(--glass, var(--surface)); color: var(--ink); }
+.pk:disabled { opacity: .45; }
+.pk-main { display: flex; flex-direction: column; min-width: 0; }
+.pk-main b { font-weight: 600; overflow-wrap: anywhere; }
+.pk-side { flex: none; text-align: right; }
+.pk-side b { font: 700 16px var(--font-display); }
+.pk-plus { color: var(--accent); font-weight: 600; font-size: 14px; }
+.pk-more { text-align: center; color: var(--accent); font-size: 14px; padding: 8px; }
+.pk-extra { display: flex; flex-direction: column; gap: 8px; }
+/* mascot */
+.buddy { display: flex; align-items: flex-end; gap: 10px; }
+.buddy[hidden] { display: none; }
+.buddy-art { display: inline-block; width: 52px; flex: none; animation: fxBob 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.buddy-art.small { width: 40px; align-self: center; }
+.buddy-art.wave { width: 72px; }
+.buddy-svg { display: block; width: 100%; height: auto; }
+@keyframes fxBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+.buddy-say { position: relative; flex: 1; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--glass, var(--surface)); border: 1px solid var(--glass-line, var(--line)); font-size: 14.5px; box-shadow: var(--glass-shadow, none); }
+.empty-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* confetti shapes */
+.fx-bit.star { width: 15px; height: 15px; border-radius: 0; clip-path: polygon(50% 0, 62% 35%, 98% 35%, 68% 57%, 79% 92%, 50% 70%, 21% 92%, 32% 57%, 2% 35%, 38% 35%); }
+.fx-bit.bolt { width: 12px; height: 18px; border-radius: 0; clip-path: polygon(60% 0, 10% 55%, 45% 55%, 30% 100%, 90% 40%, 55% 40%); background: #FFC53D !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -754,6 +782,7 @@ body::after {
 <div class="shell">
 
   <section class="authbox" id="auth" aria-labelledby="authTitle" hidden>
+    <span class="buddy-art wave" id="authBuddy"></span>
     <h1 id="authTitle">บัญชีร้านการ์ด</h1>
     <p class="sub" id="authLead">เข้าสู่ระบบเพื่อดูและบันทึกรายการของคุณ แต่ละอีเมลเห็นเฉพาะข้อมูลของตัวเอง</p>
     <form id="authForm" class="authform" novalidate>
@@ -797,6 +826,8 @@ body::after {
 
       <div class="install" id="installBox" hidden><span id="installText"></span><button type="button" class="btn-main sm" id="installBtn" hidden>ติดตั้งแอป</button><button type="button" class="link" id="installX">ไม่ต้อง</button></div>
 
+      <div class="buddy" id="buddyBox"><span class="buddy-art" id="buddyArt"></span><p class="buddy-say" id="buddyMsg"></p></div>
+
       <div class="empty-card" id="homeEmpty" hidden>
         <p id="homeEmptyText">ยังไม่มีรายการ</p>
         <div class="tools">
@@ -806,8 +837,8 @@ body::after {
       </div>
 
       <div class="actions2">
-        <button type="button" class="act-big sell" data-act2="sell-any"><b>ขายของ</b><span>บันทึกยอดขาย</span></button>
-        <button type="button" class="act-big buy" data-act2="buy"><b>ซื้อของเข้า</b><span>เปิด lot ใหม่</span></button>
+        <button type="button" class="act-big sell" data-act2="sell-any"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2.2 10.2a1 1 0 0 0 1 .8h7.9a1 1 0 0 0 1-.8L19.5 8H7"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg><b>ขายสินค้า</b><span>เลือกสินค้า แล้วคิดเงิน</span></button>
+        <button type="button" class="act-big buy" data-act2="stock-any"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg><b>รับสินค้าเข้าร้าน</b><span>เพิ่มสต็อก หรือสินค้าใหม่</span></button>
       </div>
 
       <a class="pos-link" href="pos.html"><b>เปิด POS รับออเดอร์</b><span>เลือกสินค้าใส่ตะกร้า ตัดสต็อก และติดตามว่าต้องส่งอะไร</span></a>
@@ -1003,7 +1034,7 @@ window.FX = (function () {
     var l = layer(), w = window.innerWidth, h = window.innerHeight, spread = big ? 1 : .6;
     for (var i = 0; i < (n || 40); i++) {
       var b = document.createElement('i'), a = Math.random() * Math.PI * 2, d = (120 + Math.random() * 260) * spread;
-      b.className = 'fx-bit' + (i % 3 === 0 ? ' dot' : '');
+      b.className = 'fx-bit' + (i % 4 === 0 ? ' star' : i % 4 === 1 ? ' bolt' : i % 4 === 2 ? ' dot' : '');
       b.style.left = (w / 2) + 'px'; b.style.top = (h * (big ? .42 : .7)) + 'px';
       b.style.background = COLORS[i % COLORS.length];
       b.style.setProperty('--dx', Math.cos(a) * d + 'px');
@@ -1458,6 +1489,11 @@ window.FX = (function () {
       var p = st.per[ymd(now)], net = p ? p.net : 0;
       t.hidden = false;
       t.innerHTML = p ? 'วันนี้ขายได้ ' + baht(p.inc) + ' กำไร <b class="' + (cls(net) === 'zero0' ? '' : cls(net)) + '">' + signed(net) + '</b>' : 'วันนี้ยังไม่มีรายการ';
+      var tin = p ? p.inc : 0, mood = tin > 0 ? 'happy' : 'normal';
+      var hr = new Date().getHours(), hi = hr < 11 ? 'อรุณสวัสดิ์' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+      var msg = tin >= 5000 ? 'ว้าว วันนี้ขายได้ ' + baht(tin) + ' แล้ว ปังมาก!' : tin > 0 ? 'วันนี้ขายได้ ' + baht(tin) + ' แล้ว เก่งมากเลย' : st.pendN ? hi + ' มีเงินรอเข้า ' + st.pendN + ' รายการ อย่าลืมเช็กนะ' : hi + ' วันนี้ยังไม่มียอดขาย สู้ๆ นะ';
+      if ($('buddyMsg').textContent !== msg) { $('buddyArt').innerHTML = buddy(mood); $('buddyMsg').textContent = msg; }
+      $('buddyBox').hidden = false;
     } else { t.hidden = true; }
 
     var anyData = Object.keys(S.days).length > 0;
@@ -2437,7 +2473,7 @@ window.FX = (function () {
     var l = editId ? lotById(editId) : null;
     if (editId && !l) return;
     S.sheet = { kind: 'buy', edit: l ? l.id : '', acct: firstAcct('bank'), paid: l ? lotStats()[l.id].stock : 0 };
-    $('shTitle').textContent = l ? 'แก้ไขของใน lot' : 'ซื้อของเข้า (lot ใหม่)';
+    $('shTitle').textContent = l ? 'แก้ไขของใน lot' : 'ซื้อเหมาเข้าร้าน (lot ใหม่)';
     var items = l ? lotItems(l).map(function (x) { return { id: x.id, name: x.name, qty: x.qty, unit: x.unit, cost: x.cost }; }) : [];
     $('shForm').innerHTML =
       fld('bName', 'ชื่อ lot', '<input class="input" id="bName" type="text" autocomplete="off" placeholder="เช่น ของเข้ารอบ 1 พ.ย." value="' + esc(l ? l.name : '') + '">') +
@@ -2549,7 +2585,7 @@ window.FX = (function () {
     calcSheet();
   }
   function calcSheet() {
-    var sh = S.sheet; if (!sh || sh.kind === 'prod' || sh.simple || sh.kind === 'stockset' || sh.kind === 'ghits') return;
+    var sh = S.sheet; if (!sh || sh.kind === 'pick' || sh.kind === 'prod' || sh.simple || sh.kind === 'stockset' || sh.kind === 'ghits') return;
     if (sh.kind === 'gpromo') { var gv = readPrizes().reduce(function (a, x) { return a + x.cost * x.qty; }, 0); $('gpCalc').innerHTML = gv ? 'ทุนทั้งตู้ใหม่ <b>' + baht(gv) + '</b>' : 'ยังไม่ได้ใส่ทุนรางวัล ทุนทั้งตู้จะคงเดิม'; return; }
     if (sh.kind === 'gacha') {
       var out0 = '';
@@ -2611,7 +2647,7 @@ window.FX = (function () {
   }
   function submitSheet(ev) {
     ev.preventDefault();
-    var sh = S.sheet; if (!sh) return;
+    var sh = S.sheet; if (!sh || sh.kind === 'pick') return;
     var a, date, entry;
     if (sh.kind === 'ghits') {
       var day0 = S.days[sh.date], ent = day0 && day0.entries.filter(function (x) { return x.id === sh.entry; })[0];
@@ -2815,7 +2851,66 @@ window.FX = (function () {
     if (kind !== 'buy') FX.confetti(30);
     toast(kind === 'buy' ? 'เปิด lot ใหม่แล้ว' : entry.pending ? 'บันทึกแล้ว รอเงินเข้าจาก TikTok' : 'บันทึกการขายแล้ว');
   }
-  function sellAny() {
+  /* Shop-style pickers: choose a product first, then sell it or receive more of it. */
+  function openPicker(mode) {
+    if (S.mode === 'loading') return;
+    S.sheet = { kind: 'pick', mode: mode, q: '' };
+    $('shTitle').textContent = mode === 'sell' ? 'ขายสินค้าอะไร' : 'รับสินค้าอะไรเข้าร้าน';
+    $('shForm').innerHTML =
+      '<input class="input" id="pkQ" type="search" autocomplete="off" placeholder="ค้นหาชื่อสินค้า" aria-label="ค้นหาสินค้า">' +
+      '<div class="pklist" id="pkList"></div>' +
+      (mode === 'sell'
+        ? '<a class="pk-more" href="pos.html">ขายหลายอย่างในบิลเดียว หรือมีค่าส่ง → เปิด POS</a>'
+        : '<div class="pk-extra"><button type="button" class="btn-main" data-act2="newprod">＋ สินค้าใหม่ที่ยังไม่เคยมี</button>' +
+          '<button type="button" class="btn-quiet" data-act2="buy" style="height:46px">ซื้อเหมาหลายอย่างในราคาเดียว (เปิด lot)</button></div>');
+    drawPicker(); showSheet();
+  }
+  function drawPicker() {
+    var sh = S.sheet, q = normName(sh.q), sell = sh.mode === 'sell';
+    var list = productStats(function () { return false; }).filter(function (g) { return (!q || normName(g.name).indexOf(q) >= 0) && (sell ? true : !!g.id); });
+    list.sort(function (a, b) { return (b.left > 0) - (a.left > 0) || (a.name < b.name ? -1 : 1); });
+    sh.map = {};
+    list.forEach(function (g) { sh.map[g.key] = g; });
+    $('pkList').innerHTML = list.length ? list.map(function (g) {
+      var price = g.lastPer || g.price, out = g.left <= 0;
+      return '<button type="button" class="pk' + (out && sell ? ' out' : '') + '" data-pk="' + esc(g.key) + '"' + (out && sell ? ' disabled' : '') + '>' +
+        '<span class="pk-main"><b>' + esc(g.name) + '</b><span class="sub">' + (out ? 'หมดสต็อก' : 'เหลือ ' + g.left + ' ' + esc(g.unit)) + (g.avgCost ? ' · ทุน ' + baht(Math.round(g.avgCost * 100) / 100) : '') + '</span></span>' +
+        '<span class="pk-side">' + (sell ? (price ? '<b>' + baht(Math.round(price * 100) / 100) + '</b>' : '<span class="sub">ยังไม่ตั้งราคา</span>') : '<span class="pk-plus">＋ รับเข้า</span>') + '</span></button>';
+    }).join('') : '<div class="empty-card"><p>' + (q ? 'ไม่พบสินค้าที่ค้นหา' : sell ? 'ยังไม่มีสินค้าในร้าน กด "รับสินค้าเข้าร้าน" ที่หน้าแรกก่อน' : 'ยังไม่มีสินค้า กดปุ่ม "สินค้าใหม่" ด้านล่าง') + '</p></div>';
+  }
+  function pickProduct(key) {
+    var sh = S.sheet, g = sh && sh.map && sh.map[key]; if (!g) return;
+    if (sh.mode === 'in') { openStockIn(g.id); return; }
+    if (g.sell) { var sp = g.sell.split('|'); openSell(sp[0]); if (S.sheet && S.sheet.o && S.sheet.o.items[sp[1]]) { S.sheet.item = sp[1]; applyItem(); } }
+    else if (g.id) openSellDirect(g.id);
+  }
+  function buddy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M17 25q3-4 6 0M29 25q3-4 6 0" fill="none" stroke="#1F2937" stroke-width="2.2" stroke-linecap="round"/>'
+      : mood === 'sleepy'
+        ? '<path d="M17 25h6M29 25h6" fill="none" stroke="#1F2937" stroke-width="2.2" stroke-linecap="round"/>'
+        : '<circle cx="20" cy="25" r="2.4" fill="#1F2937"/><circle cx="32" cy="25" r="2.4" fill="#1F2937"/>';
+    return '<svg class="buddy-svg" viewBox="0 0 52 60" aria-hidden="true">' +
+      '<ellipse cx="26" cy="57" rx="13" ry="2.5" fill="rgba(0,0,0,.12)"/>' +
+      '<path d="M16 50v5M36 50v5" stroke="#3B5BFF" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M7 30l-4 5M45 30l4-6" stroke="#3B5BFF" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<rect x="8" y="4" width="36" height="48" rx="8" fill="#fff" stroke="#3B5BFF" stroke-width="3"/>' +
+      '<rect x="13" y="9" width="26" height="6" rx="3" fill="#C9D6FF"/>' +
+      '<path d="M26 6.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5z" fill="#FFC53D" stroke="#E09B00" stroke-width=".8"/>' +
+      eyes +
+      '<path d="M22 32q4 4 8 0" fill="none" stroke="#1F2937" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<circle cx="15" cy="31" r="3" fill="#FF9AB5" opacity=".7"/><circle cx="37" cy="31" r="3" fill="#FF9AB5" opacity=".7"/>' +
+      '<rect x="15" y="40" width="22" height="3.5" rx="1.75" fill="#E4EBFF"/></svg>';
+  }
+  function decorate() {
+    Array.prototype.forEach.call(document.querySelectorAll('.empty-card'), function (c) {
+      if (c.querySelector('.buddy-svg')) return;
+      c.insertAdjacentHTML('afterbegin', '<span class="buddy-art small">' + buddy('sleepy') + '</span>');
+    });
+  }
+  new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });
+  $('authBuddy').innerHTML = buddy('happy');
+  function sellAnyOld() {
     var open = S.lots.filter(function (l) { return !l.closed && !l.gacha; });
     if (open.length === 1) openSell(open[0].id);
     else { setTab('lot'); if (!open.length) toast('ยังไม่มี lot กด "ซื้อของเข้า" ก่อน'); }
@@ -2826,7 +2921,8 @@ window.FX = (function () {
     if (b.dataset.act2 === 'buy') openBuy();
     else if (b.dataset.act2 === 'edit') openBuy(b.dataset.id);
     else if (b.dataset.act2 === 'sell') openSell(b.dataset.id);
-    else if (b.dataset.act2 === 'sell-any') sellAny();
+    else if (b.dataset.act2 === 'sell-any') openPicker('sell');
+    else if (b.dataset.act2 === 'stock-any') openPicker('in');
     else if (b.dataset.act2 === 'newprod') openNewProduct();
     else if (b.dataset.act2 === 'gacha') openGacha();
     else if (b.dataset.act2 === 'gdraft') openGacha(b.dataset.id);
@@ -2849,6 +2945,7 @@ window.FX = (function () {
     if (ev.target.classList && ev.target.classList.contains('iname')) suggest(ev.target);
   });
   $('shForm').addEventListener('input', function (ev) {
+    if (S.sheet && S.sheet.kind === 'pick') { if (ev.target.id === 'pkQ') { S.sheet.q = ev.target.value; drawPicker(); } return; }
     if (ev.target.classList && ev.target.classList.contains('iname')) suggest(ev.target);
     if (S.sheet && ev.target.id === 'sTotal') S.sheet.edited = $('sTotal').value !== '';
     if (S.sheet && ev.target.id === 'sPrice') S.sheet.edited = false;
@@ -2870,6 +2967,7 @@ window.FX = (function () {
       if (pr && row) { row.querySelector('.iname').value = pr.name; if (pr.unit) row.querySelector('.iunit').value = pr.unit; row.querySelector('.isugg').innerHTML = ''; row.querySelector('.iqty').focus(); calcSheet(); }
       return;
     }
+    if (b.dataset.pk) { pickProduct(b.dataset.pk); return; }
     if (b.id === 'gDraft') { saveGachaDraft(false); return; }
     if (b.dataset.pick) { openGachaHits(b.dataset.pick, b.dataset.pdate); return; }
     if (b.id === 'eDel') {

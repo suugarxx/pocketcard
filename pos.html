@@ -676,6 +676,9 @@ body::after {
 .gnow.ok { border-color: rgba(60, 200, 130, .4); }
 @media (min-width: 960px) { .tabbar-in { border-right: 1px solid var(--glass-line); } }
 .authbox { padding: 24px 20px; border-radius: 18px; }
+/* confetti shapes */
+.fx-bit.star { width: 15px; height: 15px; border-radius: 0; clip-path: polygon(50% 0, 62% 35%, 98% 35%, 68% 57%, 79% 92%, 50% 70%, 21% 92%, 32% 57%, 2% 35%, 38% 35%); }
+.fx-bit.bolt { width: 12px; height: 18px; border-radius: 0; clip-path: polygon(60% 0, 10% 55%, 45% 55%, 30% 100%, 90% 40%, 55% 40%); background: #FFC53D !important; }
 </style>
 </head>
 <body class="pos-page">
@@ -788,7 +791,7 @@ window.FX = (function () {
     var l = layer(), w = window.innerWidth, h = window.innerHeight, spread = big ? 1 : .6;
     for (var i = 0; i < (n || 40); i++) {
       var b = document.createElement('i'), a = Math.random() * Math.PI * 2, d = (120 + Math.random() * 260) * spread;
-      b.className = 'fx-bit' + (i % 3 === 0 ? ' dot' : '');
+      b.className = 'fx-bit' + (i % 4 === 0 ? ' star' : i % 4 === 1 ? ' bolt' : i % 4 === 2 ? ' dot' : '');
       b.style.left = (w / 2) + 'px'; b.style.top = (h * (big ? .42 : .7)) + 'px';
       b.style.background = COLORS[i % COLORS.length];
       b.style.setProperty('--dx', Math.cos(a) * d + 'px');
