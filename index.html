@@ -893,6 +893,36 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .thumb.ph { background: hsl(var(--h, 45) 90% 88%); color: hsl(var(--h, 45) 55% 42%); }
 .thumb.ph svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .thumb.ph.lg svg { width: 38%; height: 38%; }
+
+/* ===== Buffet trays ===== */
+.btray { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--glass, var(--surface)); border: 1.5px solid var(--glass-line, var(--line)); box-shadow: var(--glass-shadow, none); }
+.btray header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.btray h2 { font: 700 20px var(--font-display); }
+.btray.n h2::before, .btray.p h2::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; background: #2F7BF5; }
+.btray.p h2::before { background: #FFB020; }
+.bhits { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
+.bhits > div { display: flex; flex-direction: column; align-items: center; padding: 12px 6px; border-radius: 16px; background: var(--accent-soft); }
+.btray.p .bhits > div { background: rgba(255, 176, 32, .2); }
+.bhits b { font: 700 34px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.bhits span { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.bhits .zero { opacity: .45; }
+.bnow { display: flex; flex-direction: column; padding: 12px 14px; border-radius: 16px; background: var(--warn-bg); }
+.bnow span { font-size: 13px; color: var(--warn); font-weight: 600; }
+.bnow b { font: 700 26px/1.2 var(--font-display); color: var(--warn); }
+.bnow small { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.bnow.ok { background: var(--good-bg); } .bnow.ok span, .bnow.ok b { color: var(--good); }
+.bacts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.bacts .btn-quiet { height: auto; min-height: 50px; }
+.bhist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bhist li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bh-main { display: flex; flex-direction: column; flex: 1; min-width: 0; } .bh-main small { color: var(--muted); font-size: 12.5px; }
+.bh-amt { font-weight: 700; white-space: nowrap; } .bh-amt.pos { color: var(--good); } .bh-amt.neg { color: var(--bad); }
+.bh-del { border: 1px solid var(--line); background: transparent; color: var(--bad); border-radius: 10px; padding: 6px 10px; font-size: 13px; min-height: 36px; }
+.bprice { display: flex; gap: 8px; align-items: center; } .bprice .input { width: 110px; height: 40px; }
+.chips.big .chip { min-height: 56px; padding: 8px 18px; font-size: 17px; font-weight: 700; display: flex; flex-direction: column; align-items: center; }
+.chips.big .chip small { font-size: 12px; font-weight: 500; opacity: .75; }
+.chips.big .chip:disabled { opacity: .35; }
+.bfill-hits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1086,10 +1116,14 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 
     <!-- เงิน -->
     <section class="panel" id="p-gacha" role="tabpanel" aria-label="ตู้สุ่ม" hidden>
+      <div class="seg" role="group" aria-label="เลือกแบบการขาย" id="gSeg"><button type="button" data-gv="gacha" aria-pressed="true">ตู้สุ่ม</button><button type="button" data-gv="buffet" aria-pressed="false">บุฟเฟ่</button></div>
+      <div class="panel" id="bufView" hidden></div>
+      <div class="panel" id="gachaView">
       <button type="button" class="btn-main" data-act2="gacha">＋ เปิดตู้ใหม่</button>
       <div class="panel" id="gDrafts"></div>
       <div class="panel" id="gachaList"></div>
       <details class="more" id="gachaClosedBox" hidden><summary id="gachaClosedSum">ตู้ที่ปิดแล้ว</summary><div class="panel" id="gachaClosed"></div></details>
+      </div>
     </section>
 
     <section class="panel" id="p-money" role="tabpanel" aria-label="เงิน" hidden>
@@ -1132,7 +1166,7 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
           <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2.2 10.2a1 1 0 0 0 1 .8h7.9a1 1 0 0 0 1-.8L19.5 8H7"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span>ขาย</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="gacha" aria-selected="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><circle cx="12" cy="10" r="3.2"/><path d="M9 16.5h6"/></svg><span>ตู้สุ่ม</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><circle cx="12" cy="10" r="3.2"/><path d="M9 16.5h6"/></svg><span>สุ่ม·บุฟเฟ่</span>
         </button>
         <button class="tab" type="button" role="tab" data-tab="hist" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>รายงาน</span>
@@ -1224,7 +1258,7 @@ window.FX = (function () {
   ];
   var FEE_CAT = 'ค่าธรรมเนียมแพลตฟอร์ม';
   var STOCK = { 'ซื้อสต็อกการ์ด': 1, 'รับซื้อการ์ดจากลูกค้า': 1 };
-  var TABS = { home: 'Pocketcard', hist: 'รายงาน', add: 'จดรายรับ-รายจ่าย', lot: 'สินค้า', money: 'เงิน', gacha: 'ตู้สุ่ม' };
+  var TABS = { home: 'Pocketcard', hist: 'รายงาน', add: 'จดรายรับ-รายจ่าย', lot: 'สินค้า', money: 'เงิน', gacha: 'ตู้สุ่ม · บุฟเฟ่' };
   var defaultAccts = function () {
     return [{ id: 'cash', name: 'เงินสด', kind: 'cash', open: 0 }, { id: 'bank1', name: 'บัญชีธนาคาร', kind: 'bank', open: 0 }];
   };
@@ -1632,6 +1666,7 @@ window.FX = (function () {
     renderLots();
     renderProducts();
     renderGacha();
+    renderBuffet();
     renderMoney();
     var pn = st.pendN;
     $('fSubmit').disabled = S.mode === 'loading';
@@ -2817,7 +2852,7 @@ window.FX = (function () {
     calcSheet();
   }
   function calcSheet() {
-    var sh = S.sheet; if (!sh || sh.kind === 'pick' || sh.kind === 'pview' || sh.kind === 'prod' || sh.simple || sh.kind === 'stockset' || sh.kind === 'ghits') return;
+    var sh = S.sheet; if (!sh || sh.kind === 'pick' || sh.kind === 'pview' || sh.kind === 'prod' || sh.kind === 'bsell' || sh.kind === 'bfill' || sh.simple || sh.kind === 'stockset' || sh.kind === 'ghits') return;
     if (sh.kind === 'gpromo') { var gv = readPrizes().reduce(function (a, x) { return a + x.cost * x.qty; }, 0); $('gpCalc').innerHTML = gv ? 'ทุนทั้งตู้ใหม่ <b>' + baht(gv) + '</b>' : 'ยังไม่ได้ใส่ทุนรางวัล ทุนทั้งตู้จะคงเดิม'; return; }
     if (sh.kind === 'gacha') {
       var out0 = '';
@@ -2881,6 +2916,7 @@ window.FX = (function () {
     ev.preventDefault();
     var sh = S.sheet; if (!sh || sh.kind === 'pick') return;
     var a, date, entry;
+    if (sh.kind === 'bsell' || sh.kind === 'bfill') { submitBuffet(sh); return; }
     if (sh.kind === 'ghits') {
       var day0 = S.days[sh.date], ent = day0 && day0.entries.filter(function (x) { return x.id === sh.entry; })[0];
       if (!ent) { hideSheet(); return; }
@@ -3097,6 +3133,144 @@ window.FX = (function () {
     toast(kind === 'buy' ? 'เปิด lot ใหม่แล้ว' : entry.pending ? 'บันทึกแล้ว รอเงินเข้าจาก TikTok' : 'บันทึกการขายแล้ว');
   }
   /* Shop-style pickers: choose a product first, then sell it or receive more of it. */
+
+  /* ---------- buffet: two trays (Normal / Premium), refilled by the box, one play = one guaranteed hit ---------- */
+  var BUF = { n: { name: 'Normal', price: 390, levels: ['AR', 'Vintage', 'SAR'], rule: 'เปิดจนกว่าจะเจอ AR ขึ้นไป' },
+              p: { name: 'Premium', price: 850, levels: ['Vintage', 'SAR'], rule: 'เปิดจนกว่าจะเจอ Vintage ขึ้นไป' } };
+  var BUF_CAT = 'ขายบุฟเฟ่';
+  function bufPrice(k) { var b = S.extra && S.extra.buffet; return b && b[k] > 0 ? b[k] : BUF[k].price; }
+  function bufStats(k) {
+    var o = { rev: 0, plays: 0, cost: 0, boxes: 0, add: {}, used: {}, left: {}, leftAll: 0, list: [], lastHits: null, lastT: -1, today: 0, todayN: 0 };
+    var td = ymd(now);
+    Object.keys(S.days).forEach(function (d) {
+      S.days[d].entries.forEach(function (e) {
+        if (e.buf !== k) return;
+        o.list.push({ e: e, d: d });
+        if (e.type === 'income') { o.rev += e.amount; o.plays++; if (e.hit) o.used[e.hit] = (o.used[e.hit] || 0) + 1; if (d === td) { o.today += e.amount; o.todayN++; } }
+        else { o.cost += e.amount; o.boxes += e.boxes > 0 ? e.boxes : 1; Object.keys(e.hits || {}).forEach(function (h) { o.add[h] = (o.add[h] || 0) + (e.hits[h] || 0); }); if ((e.t || 0) >= o.lastT) { o.lastT = e.t || 0; o.lastHits = e.hits || null; o.lastCost = e.amount / (e.boxes > 0 ? e.boxes : 1); } }
+      });
+    });
+    BUF[k].levels.forEach(function (h) { o.left[h] = Math.max(0, (o.add[h] || 0) - (o.used[h] || 0)); o.leftAll += o.left[h]; });
+    o.list.sort(function (a, b) { return a.d === b.d ? (b.e.t || 0) - (a.e.t || 0) : (a.d < b.d ? 1 : -1); });
+    return o;
+  }
+  function renderBuffet() {
+    var host = $('bufView'); if (!host) return;
+    var bv = S.gview === 'buffet';
+    host.hidden = !bv; $('gachaView').hidden = bv;
+    Array.prototype.forEach.call($('gSeg').children, function (c) { c.setAttribute('aria-pressed', String((c.dataset.gv === 'buffet') === bv)); });
+    if (!bv) return;
+    host.innerHTML = ['n', 'p'].map(function (k) {
+      var T = BUF[k], o = bufStats(k), price = bufPrice(k), net = o.rev - o.cost, more = o.leftAll * price;
+      var hits = T.levels.map(function (h) { return '<div class="' + (o.left[h] ? '' : 'zero') + '"><b>' + o.left[h] + '</b><span>' + h + '</span></div>'; }).join('');
+      var hist = o.list.slice(0, 30).map(function (x) {
+        var e = x.e, inc = e.type === 'income';
+        return '<li><span class="bh-main"><b>' + (inc ? 'ขาย · ได้ ' + esc(e.hit || '-') : 'เติม ' + (e.boxes || 1) + ' Box') + '</b><small>' + esc(dayLabel(x.d)) + (hm(e.t) ? ' ' + hm(e.t) : '') + (e.pending ? ' · รอเงิน TikTok' : '') + '</small></span>' +
+          '<span class="bh-amt ' + (inc ? 'pos' : 'neg') + '">' + (inc ? '+' : '−') + baht(e.amount) + '</span><button type="button" class="bh-del" data-bdel="' + esc(e.id) + '" aria-label="ลบรายการนี้">ลบ</button></li>';
+      }).join('');
+      return '<article class="btray ' + k + '"><header><div><h2>ถาด ' + T.name + '</h2><p class="sub">' + T.rule + ' · รอบละ ' + baht(price) + '</p></div><button type="button" class="link" data-bprice="' + k + '">แก้ราคา</button></header>' +
+        (o.boxes ? '<p class="lbl">Hit ที่เหลือในถาด</p><div class="bhits">' + hits + '</div>' +
+          '<div class="bnow ' + (net >= 0 ? 'ok' : '') + '"><span>' + (net >= 0 ? 'กำไรแล้ว' : 'ยังขาดอีก (ถึงคืนทุน)') + '</span><b>' + baht(Math.abs(Math.round(net))) + '</b>' +
+          '<small>ขายแล้ว ' + o.plays + ' รอบ ได้ ' + baht(o.rev) + ' · ทุน ' + o.boxes + ' Box ' + baht(o.cost) + (o.leftAll ? ' · ขาย hit ที่เหลือหมดได้อีก ' + baht(more) : '') + '</small></div>'
+          : '<div class="empty-card"><p>ถาดนี้ยังไม่มีของ กด "เติม Box" แล้วใส่ราคา Box กับจำนวน hit ที่การันตี</p></div>') +
+        '<div class="bacts"><button type="button" class="btn-main" data-bsell="' + k + '"' + (o.leftAll ? '' : ' disabled') + '>ขาย 1 รอบ</button><button type="button" class="btn-quiet" data-bfill="' + k + '">＋ เติม Box</button></div>' +
+        (o.todayN ? '<p class="sub">วันนี้ขาย ' + o.todayN + ' รอบ ได้ ' + baht(o.today) + '</p>' : '') +
+        (hist ? '<details class="more"><summary>ประวัติ (' + o.list.length + ')</summary><ul class="bhist">' + hist + '</ul></details>' : '') + '</article>';
+    }).join('');
+  }
+  function chChips(a, b, c) {
+    return '<div class="fgroup"><p class="lbl">' + a + '</p><div class="chips" id="shCh"><button type="button" class="chip" data-ch="shop" aria-pressed="true">เงินสด</button><button type="button" class="chip" data-ch="transfer" aria-pressed="false">โอน / บัญชี</button>' +
+      (c ? '<button type="button" class="chip" data-ch="tiktok" aria-pressed="false">TikTok (รอเงินเข้า)</button>' : '') + '</div></div>';
+  }
+  function openBufSell(k) {
+    if (S.mode === 'loading') return;
+    var o = bufStats(k), T = BUF[k], only = T.levels.filter(function (h) { return o.left[h] > 0; });
+    S.sheet = { kind: 'bsell', tray: k, ch: 'shop', hit: only.length === 1 ? only[0] : '' };
+    $('shTitle').textContent = 'ขายบุฟเฟ่ ' + T.name;
+    $('shForm').innerHTML = '<p class="sub">' + T.rule + '</p>' +
+      '<div class="fgroup"><p class="lbl">ลูกค้าได้ใบไหน</p><div class="chips big" id="bHit"></div></div>' +
+      fld('bAmt', 'ราคาที่ขาย (บาท)', '<input class="input" id="bAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + bufPrice(k) + '">') +
+      chChips('รับเงินทางไหน', 0, true) +
+      fld('bDate', 'วันที่ขาย', '<input class="input" id="bDate" type="date" value="' + ymd(now) + '">') +
+      '<button class="btn-main" type="submit">บันทึกการขาย</button>';
+    drawBufHit(); showSheet();
+  }
+  function drawBufHit() {
+    var sh = S.sheet, o = bufStats(sh.tray);
+    $('bHit').innerHTML = BUF[sh.tray].levels.map(function (h) {
+      return '<button type="button" class="chip" data-bhit="' + h + '" aria-pressed="' + (sh.hit === h) + '">' + h + ' <small>เหลือ ' + o.left[h] + '</small></button>';
+    }).join('');
+  }
+  function openBufFill(k) {
+    if (S.mode === 'loading') return;
+    var o = bufStats(k), T = BUF[k], last = o.lastHits || {};
+    S.sheet = { kind: 'bfill', tray: k, ch: 'shop' };
+    $('shTitle').textContent = 'เติม Box ลงถาด ' + T.name;
+    $('shForm').innerHTML =
+      '<div class="two">' + fld('bBoxes', 'เติมกี่ Box', '<input class="input" id="bBoxes" type="number" inputmode="numeric" min="1" step="1" value="1">') +
+      fld('bCost', 'ราคา Box ละ (บาท)', '<input class="input" id="bCost" type="number" inputmode="decimal" min="0" step="0.01" value="' + (o.lastCost ? r2(o.lastCost) : '') + '">') + '</div>' +
+      '<p class="lbl">Hit ที่การันตีใน 1 Box (ใส่จำนวนใบ)</p><div class="bfill-hits">' + T.levels.map(function (h) {
+        return fld('bH_' + h, h, '<input class="input" id="bH_' + h + '" type="number" inputmode="numeric" min="0" step="1" value="' + (last[h] != null && o.lastHits ? Math.round(last[h] / 1) : '') + '" placeholder="0">');
+      }).join('') + '</div>' +
+      '<p class="hint">ครั้งต่อไประบบจะจำตัวเลขชุดนี้ให้ แก้ได้ถ้า Box ไม่เหมือนเดิม</p>' +
+      chChips('จ่ายค่า Box จาก', 0, false) +
+      fld('bDate', 'วันที่ซื้อ', '<input class="input" id="bDate" type="date" value="' + ymd(now) + '">') +
+      '<button class="btn-main" type="submit">เติมลงถาด</button>';
+    showSheet();
+  }
+  function submitBuffet(sh) {
+    var k = sh.tray, T = BUF[k], date = $('bDate').value, a = acctById(firstAcct(sh.ch === 'shop' ? 'cash' : 'bank'));
+    if (!date) { shSay('เลือกวันที่'); return; }
+    if (!a) { shSay('ยังไม่มีบัญชี'); return; }
+    var e;
+    if (sh.kind === 'bsell') {
+      var amt = r2(parseFloat($('bAmt').value));
+      if (!sh.hit) { shSay('เลือกว่าลูกค้าได้ใบไหน'); return; }
+      if (!(amt >= 0) || !isFinite(amt)) { shSay('ใส่ราคาที่ขาย'); return; }
+      e = { id: uid(), type: 'income', amount: amt, cat: BUF_CAT, method: a.kind === 'bank' ? 'transfer' : 'cash', acct: a.id, ref: '', note: 'บุฟเฟ่ ' + T.name + ' ได้ ' + sh.hit, buf: k, hit: sh.hit, t: Date.now() };
+      if (sh.ch === 'tiktok') { e.ch = 'tiktok'; e.pending = true; }
+    } else {
+      var nb = parseInt($('bBoxes').value, 10), cost = parseFloat($('bCost').value), hits = {}, sum = 0;
+      if (!(nb >= 1)) { shSay('ใส่จำนวน Box'); return; }
+      if (!(cost > 0)) { shSay('ใส่ราคา Box'); return; }
+      T.levels.forEach(function (h) { var v = parseInt($('bH_' + h).value, 10); v = v > 0 ? v : 0; hits[h] = v * nb; sum += v; });
+      if (!sum) { shSay('ใส่จำนวน hit ที่การันตีอย่างน้อย 1 ใบ'); return; }
+      e = { id: uid(), type: 'expense', amount: r2(cost * nb), cat: 'ซื้อสต็อกการ์ด', method: a.kind === 'bank' ? 'transfer' : 'cash', acct: a.id, ref: '', note: 'เติม ' + nb + ' Box ลงถาดบุฟเฟ่ ' + T.name, buf: k, boxes: nb, hits: hits, t: Date.now() };
+    }
+    var day = S.days[date] || { entries: [] };
+    S.days[date] = { entries: day.entries.concat([e]) };
+    persist(date); hideSheet(); render();
+    if (sh.kind === 'bsell') { var o = bufStats(k); toast('ขายแล้ว ได้ ' + sh.hit + ' · hit เหลือ ' + o.leftAll); if (window.FX && FX.confetti && e.hit !== T.levels[0]) FX.confetti(); }
+    else toast('เติม Box ลงถาดแล้ว');
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target, b;
+    if ((b = t.closest('[data-gv]'))) { S.gview = b.dataset.gv; renderBuffet(); return; }
+    if ((b = t.closest('[data-bsell]'))) { openBufSell(b.dataset.bsell); return; }
+    if ((b = t.closest('[data-bfill]'))) { openBufFill(b.dataset.bfill); return; }
+    if ((b = t.closest('[data-bhit]'))) { if (S.sheet && S.sheet.kind === 'bsell') { S.sheet.hit = b.dataset.bhit; drawBufHit(); } return; }
+    if ((b = t.closest('[data-bprice]'))) {
+      var k = b.dataset.bprice, host = b.parentNode;
+      if (host.querySelector('.bprice')) return;
+      b.insertAdjacentHTML('afterend', '<span class="bprice"><input class="input" type="number" inputmode="decimal" min="1" value="' + bufPrice(k) + '" aria-label="ราคารอบละ"><button type="button" class="btn-main sm" data-bpsave="' + k + '">บันทึก</button></span>');
+      b.hidden = true; return;
+    }
+    if ((b = t.closest('[data-bpsave]'))) {
+      var v = parseFloat(b.parentNode.querySelector('input').value);
+      if (!(v > 0)) return;
+      S.extra = S.extra || {}; S.extra.buffet = Object.assign({}, S.extra.buffet || {}); S.extra.buffet[b.dataset.bpsave] = r2(v);
+      persistSettings(); render(); toast('แก้ราคาแล้ว'); return;
+    }
+    if ((b = t.closest('[data-bdel]'))) {
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'ยืนยันลบ'; return; }
+      var id = b.dataset.bdel;
+      Object.keys(S.days).forEach(function (d) {
+        var es = S.days[d].entries, keep = es.filter(function (x) { return x.id !== id; });
+        if (keep.length !== es.length) { S.days[d] = { entries: keep }; if (!keep.length) delete S.days[d]; persist(d); }
+      });
+      render(); toast('ลบรายการแล้ว');
+    }
+  });
   function openPicker(mode) {
     if (S.mode === 'loading') return;
     S.sheet = { kind: 'pick', mode: mode, q: '' };
