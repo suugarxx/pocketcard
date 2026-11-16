@@ -923,6 +923,31 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .chips.big .chip small { font-size: 12px; font-weight: 500; opacity: .75; }
 .chips.big .chip:disabled { opacity: .35; }
 .bfill-hits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+/* ===== Hologram foil: rainbow sheen that sweeps, and follows the phone's tilt when available ===== */
+:root { --tilt: 0; }
+.thumb.lg, .thumb.xl, .hero, .bhits > div, .btray, .gbox, .tab.add .ico { position: relative; }
+.thumb.lg::after, .thumb.xl::after, .hero::before, .bhits > div::after, .tab.add .ico::after {
+  content: ""; position: absolute; inset: 0; width: auto; height: auto; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; pointer-events: none; transform: none;
+  background: linear-gradient(115deg, transparent 18%, rgba(255, 60, 160, .34) 32%, rgba(60, 220, 255, .34) 42%, rgba(255, 240, 80, .34) 52%, rgba(140, 100, 255, .34) 62%, transparent 78%);
+  background-size: 260% 260%; background-position: 0% 50%; mix-blend-mode: overlay; opacity: .95;
+  animation: holoSweep 5.5s ease-in-out infinite;
+}
+.hero { overflow: hidden; }
+.hero::before { mix-blend-mode: soft-light; opacity: 1; }
+.bhits > div { overflow: hidden; }
+.bhits > div.zero::after { display: none; }
+.tab.add .ico { overflow: hidden; }
+@keyframes holoSweep { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+.tilting .thumb.lg::after, .tilting .thumb.xl::after, .tilting .hero::before, .tilting .bhits > div::after, .tilting .tab.add .ico::after { animation: none; background-position: calc(50% + var(--tilt) * 50%) 50%; transition: background-position .12s linear; }
+.pcard { transition: transform .18s ease, box-shadow .18s ease; transform-style: preserve-3d; }
+@media (hover: hover) { .pcard:hover { transform: perspective(700px) rotateX(calc(var(--ry, 0) * -7deg)) rotateY(calc(var(--rx, 0) * 9deg)) translateY(-3px); } .pcard:hover .thumb.lg::after { animation: none; background-position: calc(50% + var(--rx, 0) * 50%) 50%; } }
+.bar h1, .btray h2, .pv-stock { background-image: linear-gradient(100deg, #F0483E, #FF9A3D, #FFCB3D, #3CCBFF, #8C64FF, #F0483E); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: holoText 8s linear infinite; }
+@media (prefers-color-scheme: dark) { .bar h1, .btray h2, .pv-stock { background-image: linear-gradient(100deg, #FFCB3D, #FF8A6B, #FF7AD0, #6FDBFF, #B9A4FF, #FFCB3D); } }
+.pv-stock small { -webkit-text-fill-color: var(--muted); }
+.btray h2::before { vertical-align: middle; }
+@keyframes holoText { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .thumb.lg::after, .thumb.xl::after, .hero::before, .bhits > div::after, .tab.add .ico::after, .bar h1, .btray h2, .pv-stock { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -3271,6 +3296,23 @@ window.FX = (function () {
       render(); toast('ลบรายการแล้ว');
     }
   });
+
+  /* hologram: follow phone tilt (where the browser gives it without asking) and the mouse on desktop */
+  (function () {
+    var root = document.documentElement, got = false;
+    window.addEventListener('deviceorientation', function (ev) {
+      if (ev.gamma == null) return;
+      if (!got) { got = true; root.classList.add('tilting'); }
+      root.style.setProperty('--tilt', Math.max(-1, Math.min(1, ev.gamma / 35)).toFixed(3));
+    });
+    document.addEventListener('pointermove', function (ev) {
+      if (ev.pointerType !== 'mouse') return;
+      var c = ev.target.closest && ev.target.closest('.pcard'); if (!c) return;
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--rx', (((ev.clientX - r.left) / r.width) * 2 - 1).toFixed(2));
+      c.style.setProperty('--ry', (((ev.clientY - r.top) / r.height) * 2 - 1).toFixed(2));
+    });
+  })();
   function openPicker(mode) {
     if (S.mode === 'loading') return;
     S.sheet = { kind: 'pick', mode: mode, q: '' };
