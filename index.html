@@ -948,6 +948,50 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .btray h2::before { vertical-align: middle; }
 @keyframes holoText { to { background-position: 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .thumb.lg::after, .thumb.xl::after, .hero::before, .bhits > div::after, .tab.add .ico::after, .bar h1, .btray h2, .pv-stock { animation: none; } }
+
+/* ===== Gacha prize categories ===== */
+#gPrizes { gap: 12px; }
+.gtier { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface); }
+.gtier header { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.gtier header b { font-size: 15.5px; }
+.gtier header small { color: var(--muted); font-size: 12.5px; }
+.tdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: #9AA3B2; margin-right: 2px; }
+.t-big .tdot { background: #FFB020; } .t-mid .tdot { background: #2F7BF5; }
+.gtier.t-big { border-color: rgba(255, 176, 32, .55); background: linear-gradient(180deg, rgba(255, 203, 61, .14), transparent 70%), var(--surface); }
+.gtier.t-mid { border-color: rgba(47, 123, 245, .35); }
+.grow, .gtier .grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; grid-template-areas: "n n n" "q c x"; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.grow .gname { grid-area: n; }
+.grow .gmini:nth-of-type(1) { grid-area: q; } .grow .gmini:nth-of-type(2) { grid-area: c; }
+.grow .grm { grid-area: x; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--bad); font-size: 15px; }
+.gmini { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gmini span { font-size: 12px; color: var(--muted); }
+.gtier-add { min-height: 42px; border-radius: 12px; border: 1.5px dashed var(--line); background: transparent; color: var(--accent); font-weight: 600; font-size: 14px; }
+.grow-cap { display: none; }
+.gtier-sub { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.gprize li.gtier-li { display: flex; justify-content: flex-start; gap: 6px; padding: 8px 12px 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); border-top: 0; background: transparent; }
+.gprize li.gtier-li + li { border-top: 0; }
+/* ===== Simpler history ===== */
+.hsum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.hsum > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; background: var(--glass, var(--surface)); border: 1px solid var(--glass-line, var(--line)); min-width: 0; }
+.hsum dt { font-size: 12px; color: var(--muted); }
+.hsum dd { margin: 0; font: 700 17px var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hsum .in dd { color: var(--good); }
+.hsum dd.pos { color: var(--good); } .hsum dd.neg { color: var(--bad); }
+.hsum-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--warn); margin: 0; }
+.day-head { padding: 4px 4px 0; }
+.day-net { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.day-net.pos { color: var(--good); } .day-net.neg { color: var(--bad); }
+.day-sum { display: none; }
+.ebtn { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 12px 14px; min-height: 62px; }
+.ebtn .thumb.sm { width: 40px; height: 40px; }
+.eico { width: 40px; height: 40px; border-radius: 12px; }
+.ecat { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.esub { display: block; font-size: 12.5px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.esub .tag { margin-left: 4px; }
+.eamt { font-size: 16px; }
+.einfo { margin: 0; padding: 0 14px 6px 66px; font-size: 13px; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
+.tools { justify-content: center; opacity: .85; }
+.gtoday { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 14px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1067,14 +1111,15 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 
     <!-- รายการ -->
     <section class="panel" id="p-hist" role="tabpanel" aria-label="รายการ" hidden>
+      <dl class="hsum" id="histSum"></dl>
       <div class="chips" id="histFilter" role="group" aria-label="กรองรายการ">
         <button type="button" class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button>
-        <button type="button" class="chip" data-f="income" aria-pressed="false">รายรับ</button>
-        <button type="button" class="chip" data-f="expense" aria-pressed="false">รายจ่าย</button>
+        <button type="button" class="chip" data-f="income" aria-pressed="false">ขาย / รับเงิน</button>
+        <button type="button" class="chip" data-f="expense" aria-pressed="false">ซื้อ / จ่าย</button>
         <button type="button" class="chip" data-f="pending" aria-pressed="false">รอเงินเข้า</button>
       </div>
-      <div class="tools" id="tools"></div>
       <div class="panel" id="ledger"></div>
+      <div class="tools" id="tools"></div>
     </section>
 
     <!-- บันทึก -->
@@ -2029,23 +2074,36 @@ window.FX = (function () {
     });
     return opts;
   }
+  function entryTitle(e) {
+    var lot = e.lot ? lotById(e.lot) : null, isIn = e.type === 'income', pid = e.prod || '', name = '', u = 'ชิ้น';
+    if (e.buf) return { t: e.note || BUF_CAT, pid: '' };
+    if (lot && lot.gacha) return { t: (isIn ? 'ตู้สุ่ม ' : 'เปิดตู้ ') + lot.name + (isIn && e.qty ? ' · ' + e.qty + ' ครั้ง' : ''), pid: '' };
+    if (!lot && e.prod && prodById(e.prod)) { var ep = prodById(e.prod); name = ep.name; u = ep.unit || u; }
+    else if (lot && e.qty > 0) { var eo = lotStats()[lot.id], eit = eo ? itemFor(eo, e) : null; if (eit) { name = eit.name || lot.name; u = eit.unit || u; pid = eit.prod || (prodByName(name) || {}).id || ''; } }
+    if (name) return { t: (isIn ? 'ขาย ' : 'รับเข้า ') + name + (e.qty > 0 ? ' × ' + e.qty + ' ' + u : ''), pid: pid };
+    return { t: e.cat, pid: '' };
+  }
   function entryRow(e, date) {
     var isIn = e.type === 'income', open = S.rowOpen === e.id;
-    var ac = acctById(acctOf(e)), lot = e.lot ? lotById(e.lot) : null, subs = [];
-    if (hm(e.t)) subs.push('<span>' + hm(e.t) + '</span>');
-    subs.push('<span>' + esc(ac ? ac.name : 'บัญชีที่ลบแล้ว') + '</span>');
-    if (!lot && e.prod && prodById(e.prod)) { var ep = prodById(e.prod); subs.push('<span>' + esc(ep.name) + (e.qty > 0 ? ' ' + e.qty + ' ' + esc(ep.unit || 'ชิ้น') : '') + '</span>'); }
-    else if (e.qty > 0) { var eo = lot ? lotStats()[lot.id] : null, eit = eo ? itemFor(eo, e) : null; subs.push('<span>' + (eit && eo.list.length > 1 ? esc(eit.name) + ' ' : '') + e.qty + ' ' + esc(eit ? eit.unit : 'ชิ้น') + '</span>'); }
-    if (lot) subs.push('<span>Lot ' + esc(lot.name) + '</span>');
-    if (e.recvDate) subs.push('<span>เงินเข้า ' + esc(shortDate(e.recvDate)) + '</span>');
-    if (e.ref) subs.push('<span>อ้างอิง ' + esc(e.ref) + '</span>');
-    if (e.note) subs.push('<span>' + esc(e.note) + '</span>');
+    var ac = acctById(acctOf(e)), lot = e.lot ? lotById(e.lot) : null, ti = entryTitle(e), subs = [];
+    if (hm(e.t)) subs.push(hm(e.t));
+    subs.push(esc(ac ? ac.name : 'บัญชีที่ลบแล้ว'));
+    if (ti.t === e.cat && e.note) subs.push(esc(e.note));
     var icoCls = e.pending ? 'wait' : (isIn ? 'in' : 'out');
-    var html = '<li class="erow"><button type="button" class="ebtn" data-act="row-toggle" data-id="' + esc(e.id) + '" aria-expanded="' + open + '">' +
-      '<span class="eico ' + icoCls + '" aria-hidden="true">' + (e.pending ? '…' : isIn ? '+' : '−') + '</span>' +
-      '<span class="emain"><span class="ecat">' + esc(e.cat) + (e.pending ? '<span class="tag wait">รอเงินเข้า</span>' : '') + (e.s ? '<span class="tag sample">ตัวอย่าง</span>' : '') + '</span>' +
-      '<span class="esub">' + subs.join('') + '</span></span>' +
+    var pr = ti.pid && prodById(ti.pid);
+    var ico = pr && S.imgs[pr.id] ? thumb(pr, 'sm') : '<span class="eico ' + icoCls + '" aria-hidden="true">' + (e.pending ? '…' : isIn ? '+' : '−') + '</span>';
+    var html = '<li class="erow"><button type="button" class="ebtn" data-act="row-toggle" data-id="' + esc(e.id) + '" aria-expanded="' + open + '">' + ico +
+      '<span class="emain"><span class="ecat">' + esc(ti.t) + (e.pending ? ' <span class="tag wait">รอเงินเข้า</span>' : '') + '</span>' +
+      '<span class="esub">' + subs.join(' · ') + (e.s ? ' <span class="tag sample">ตัวอย่าง</span>' : '') + '</span></span>' +
       '<span class="eamt ' + (e.pending ? 'wait' : isIn ? 'in' : '') + '">' + (isIn ? '+' : '−') + baht(e.amount) + '</span></button>';
+    if (open) {
+      var info = ['หมวด: ' + esc(e.cat)];
+      if (lot) info.push('Lot: ' + esc(lot.name));
+      if (e.recvDate) info.push('เงินเข้า ' + esc(shortDate(e.recvDate)));
+      if (e.ref) info.push('อ้างอิง ' + esc(e.ref));
+      if (e.note && ti.t !== e.cat) info.push(esc(e.note));
+      html += '<p class="einfo">' + info.join(' · ') + '</p>';
+    }
     if (open) {
       var armed = S.armed === e.id;
       html += '<div class="edetail"><div class="field"><label for="eLot">Lot</label><select class="input" id="eLot" data-id="' + esc(e.id) + '" data-date="' + esc(date) + '">' + lotOptions(e.lot || '', true) + '</select></div>' +
@@ -2064,13 +2122,16 @@ window.FX = (function () {
     $('tools').innerHTML = tools;
     var f = S.histFilter;
     var vis = function (e) { return f === 'all' || (f === 'income' && e.type === 'income') || (f === 'expense' && e.type === 'expense') || (f === 'pending' && e.pending); };
-    var host = $('ledger'), out = [];
+    var host = $('ledger'), out = [], tIn = 0, tOut = 0, tPend = 0;
+    dates.forEach(function (d) { S.days[d].entries.forEach(function (e) { if (e.type === 'income') { tIn += e.amount; if (e.pending) tPend += e.amount; } else tOut += e.amount; }); });
+    $('histSum').innerHTML = '<div class="in"><dt>ขาย / รับเงิน</dt><dd>' + baht(Math.round(tIn)) + '</dd></div><div class="out"><dt>ซื้อ / จ่าย</dt><dd>' + baht(Math.round(tOut)) + '</dd></div>' +
+      '<div class="net"><dt>กำไรเดือนนี้</dt><dd class="' + (st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : '') + '">' + (Math.round(st.net) ? signed(Math.round(st.net)) : baht(0)) + '</dd></div>' +
+      (tPend ? '<p class="hsum-note">ในยอดขายมีเงินรอเข้า ' + baht(Math.round(tPend)) + '</p>' : '');
     dates.forEach(function (d) {
       var list = S.days[d].entries.filter(vis);
       if (!list.length) return;
       var p = st.per[d];
-      out.push('<article class="day"><header class="day-head"><h3>' + esc(dayLabel(d)) + '</h3><span class="badge-net ' + cls(p.net) + '">' + (cls(p.net) === 'zero0' ? baht(0) : signed(p.net)) + '</span></header>' +
-        '<p class="day-sum num"><span>รับ ' + baht(p.inc) + '</span><span>ทุนและค่าใช้จ่าย ' + baht(p.exp) + '</span></p>' +
+      out.push('<article class="day"><header class="day-head"><h3>' + esc(dayLabel(d)) + '</h3><span class="day-net ' + cls(p.net) + '">กำไร ' + (cls(p.net) === 'zero0' ? baht(0) : signed(Math.round(p.net))) + '</span></header>' +
         '<ul class="plate flush">' + list.map(function (e) { return entryRow(e, d); }).join('') + '</ul></article>');
     });
     host.innerHTML = out.length ? out.join('') : '<div class="empty-card"><p>' + (dates.length ? 'ไม่มีรายการตามตัวกรองนี้ในเดือนนี้' : 'เดือนนี้ยังไม่มีรายการ') + '</p><button type="button" class="btn-main sm" data-go="add">บันทึกรายการ</button></div>';
@@ -2231,7 +2292,7 @@ window.FX = (function () {
   }
   /* Gacha box (ตู้สุ่ม): a lot of N draws at a fixed price, with prizes that come out as draws are sold. */
   function gachaInfo(l, o) {
-    var g = l.gacha, t = o.items.t || o.list[0], prizes = (g.prizes || []).map(function (p) { return { id: p.id, name: p.name, qty: parseInt(p.qty, 10) || 0, out: o.hits[p.id] || 0, big: p.big !== false, cost: parseFloat(p.cost) || 0 }; });
+    var g = l.gacha, t = o.items.t || o.list[0], prizes = tierSort((g.prizes || []).map(function (p) { return { id: p.id, name: p.name, qty: parseInt(p.qty, 10) || 0, out: o.hits[p.id] || 0, tier: tierOf(p), big: tierOf(p) === 'big', cost: parseFloat(p.cost) || 0 }; }));
     var hitTotal = 0, hitOut = 0;
     var valTotal = 0, valOut = 0;
     prizes.forEach(function (p) { if (p.big) { hitTotal += p.qty; hitOut += p.out; } valTotal += p.cost * p.qty; valOut += p.cost * Math.min(p.out, p.qty); });
@@ -2274,8 +2335,7 @@ window.FX = (function () {
       '<div class="sum"><dt>' + (net >= 0 ? 'กำไรตอนนี้' : 'ยังขาด') + '</dt><dd class="' + (net >= 0 ? 'pos' : 'warn-num') + '">' + (net >= 0 ? signed(Math.round(net)) : baht(Math.round(-net))) + '</dd></div>' +
       (l.closed ? '' : '<div class="proj"><dt>ถ้าขายที่เหลือหมด จะได้กำไร</dt><dd class="' + (cls(full) === 'zero0' ? '' : cls(full)) + '">' + signed(Math.round(full)) + '</dd></div>') + '</dl>' +
       (o.pend > 0 ? '<p class="sub">ในยอดขายมีเงินรอเข้า ' + baht(o.pend) + '</p>' : '') +
-      '<div class="gtot"><div><span class="sub">ขายรวมตู้นี้</span><b>' + baht(o.rev) + '</b><span class="sub">' + o.sold + ' ครั้ง (รวมแถม)</span></div>' +
-      '<div><span class="sub">วันนี้ตู้นี้ขายได้</span><b>' + baht(tdRev) + '</b><span class="sub">' + tdN + ' ครั้ง</span></div></div>' +
+      (tdN ? '<p class="gtoday">วันนี้ขาย ' + tdN + ' ครั้ง ได้ <b>' + baht(tdRev) + '</b></p>' : '') +
       '<div class="gsold"><span>ขายไปแล้วทั้งหมด</span><b>' + o.sold + ' <small>/ ' + g.tickets + ' ครั้ง</small></b><span class="gsold-pct">' + pct + '%</span></div>' +
       '<div class="track" role="img" aria-label="ออกจากตู้แล้ว ' + o.sold + ' จาก ' + g.tickets + ' ครั้ง"><div class="fill in" style="width:' + pct + '%"></div></div>' +
       '<div class="gcount3"><div><span class="sub">ลูกค้าจ่ายเงิน</span><b>' + paid + '</b><span class="sub">ครั้ง</span></div>' +
@@ -2284,9 +2344,9 @@ window.FX = (function () {
       '<div class="gstat"><div><span class="sub">Hit เหลือในตู้</span><b>' + gi.hitLeft + '/' + gi.hitTotal + '</b></div>' +
       '<div><span class="sub">โอกาสได้ Hit ตอนนี้</span><b>' + (gi.left && !gi.tooMany ? (Math.round(gi.rate * 1000) / 10) + '%' : '–') + '</b>' + (gi.left && gi.hitLeft && !gi.tooMany ? '<span class="sub">ประมาณ 1 ใน ' + (Math.round(gi.left / gi.hitLeft * 10) / 10) + ' ครั้ง</span>' : '') + '</div></div>' +
       (gi.tooMany ? '<p class="gwarn">รางวัลที่ติ๊กเป็น Hit มีมากกว่าจำนวนครั้ง (' + gi.hitTotal + ' > ' + g.tickets + ') กด "ตั้งค่าตู้" แล้วเอาติ๊ก "รางวัลใหญ่ (Hit)" ออกจากรางวัลทั่วไป เช่น Energy</p>' : '') +
-      (gi.prizes.length ? '<div class="gbox"><p class="gbox-title"><span>รางวัลในตู้</span>' + (l.closed ? '' : '<button type="button" class="link" data-act2="gpromo" data-id="' + esc(l.id) + '">แก้ไขรางวัล</button>') + '</p><ul class="gprize">' + gi.prizes.map(function (p) {
+      (gi.prizes.length ? '<div class="gbox"><p class="gbox-title"><span>รางวัลในตู้</span>' + (l.closed ? '' : '<button type="button" class="link" data-act2="gpromo" data-id="' + esc(l.id) + '">แก้ไขรางวัล</button>') + '</p><ul class="gprize">' + gi.prizes.map(function (p, pi, parr) {
         var lft = Math.max(0, p.qty - p.out);
-        return '<li class="' + (p.big ? 'isbig' : '') + (lft ? '' : ' done') + '"><span>' + esc(p.name) + (p.big ? ' <span class="tag hit">Hit</span>' : '') + '</span><span class="gcount">' + (p.cost ? 'ทุน ' + baht(p.cost) + ' · ' : '') + 'เหลือ <b>' + lft + '</b>/' + p.qty + '</span></li>';
+        return tierHead(p, pi, parr, true) + '<li class="' + (p.big ? 'isbig' : '') + (lft ? '' : ' done') + '"><span>' + esc(p.name) + '' + '</span><span class="gcount">' + (p.cost ? 'ทุน ' + baht(p.cost) + ' · ' : '') + 'เหลือ <b>' + lft + '</b>/' + p.qty + '</span></li>';
       }).join('') + '</ul>' + (gi.valTotal ? '<p class="gbox-foot">มูลค่ารางวัลรวม ' + baht(gi.valTotal) + ' · ออกไปแล้ว ' + baht(gi.valOut) + ' · เหลือในตู้ <b>' + baht(gi.valTotal - gi.valOut) + '</b></p>' : '') + '</div>' : '') +
       ((g.promos || []).length ? '<p class="sub">โปรที่ใช้อยู่: ' + g.promos.map(promoText).join(', ') + '</p>' : '') +
       '<div class="gacts">' +
@@ -2300,16 +2360,25 @@ window.FX = (function () {
     if (open) html += lotDetail(l, o);
     return html + '</div></article>';
   }
+  var TIERS = [['big', 'รางวัลใหญ่ (Hit)', 'เช่น SAR, SR, AR'], ['mid', 'รางวัลรอง', 'เช่น การ์ดฟอยล์ ซองแถม'], ['small', 'รางวัลทั่วไป', 'เช่น Energy การ์ดธรรมดา']];
+  function tierOf(p) { return p.tier === 'mid' || p.tier === 'small' || p.tier === 'big' ? p.tier : (p.big === false ? 'small' : 'big'); }
+  function tierName(t) { for (var i = 0; i < TIERS.length; i++) if (TIERS[i][0] === t) return TIERS[i][1]; return ''; }
+  function tierSort(list) { var o = { big: 0, mid: 1, small: 2 }; return list.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return (o[tierOf(a[0])] - o[tierOf(b[0])]) || a[1] - b[1]; }).map(function (x) { return x[0]; }); }
+  function tierHead(p, i, arr, li) {
+    var t = tierOf(p); if (i && tierOf(arr[i - 1]) === t) return '';
+    return li ? '<li class="gtier-li t-' + t + '"><span class="tdot"></span>' + tierName(t) + '</li>' : '<p class="gtier-sub t-' + t + '"><span class="tdot"></span>' + tierName(t) + '</p>';
+  }
   function prizeRow(p, i, n) {
-    return '<div class="grow" data-i="' + i + '" data-id="' + esc(p.id || '') + '"><input class="input gname" type="text" autocomplete="off" placeholder="ชื่อรางวัล เช่น SAR, Energy" value="' + esc(p.name || '') + '" aria-label="ชื่อรางวัล">' +
-      '<input class="input gqty" type="number" inputmode="numeric" min="1" placeholder="จำนวน" value="' + (p.qty || '') + '" aria-label="จำนวนรางวัล">' +
-      '<input class="input gcost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ทุน/ชิ้น" value="' + (p.cost || '') + '" aria-label="ต้นทุนต่อชิ้นของรางวัลนี้">' +
-      (n > 1 ? '<button type="button" class="link danger" data-grm="' + i + '">ลบ</button>' : '<span></span>') +
-      '<label class="ghit"><input type="checkbox" class="gbig"' + (p.big === false ? '' : ' checked') + '> รางวัลใหญ่ (Hit)</label></div>';
+    return '<div class="grow t-' + tierOf(p) + '" data-i="' + i + '" data-id="' + esc(p.id || '') + '" data-tier="' + tierOf(p) + '">' +
+      '<input class="input gname" type="text" autocomplete="off" placeholder="ชื่อรางวัล" value="' + esc(p.name || '') + '" aria-label="ชื่อรางวัล">' +
+      '<label class="gmini"><span>จำนวน</span><input class="input gqty" type="number" inputmode="numeric" min="1" placeholder="0" value="' + (p.qty || '') + '" aria-label="จำนวนรางวัล"></label>' +
+      '<label class="gmini"><span>ทุน/ชิ้น (บาท)</span><input class="input gcost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="' + (p.cost || '') + '" aria-label="ต้นทุนต่อชิ้นของรางวัลนี้"></label>' +
+      '<button type="button" class="grm" data-grm="' + i + '" aria-label="ลบรางวัลนี้">✕</button></div>';
   }
   function readPrizes() {
     return Array.prototype.map.call(document.querySelectorAll('#gPrizes .grow'), function (r) {
-      return { id: r.dataset.id || '', name: r.querySelector('.gname').value.trim(), qty: parseInt(r.querySelector('.gqty').value, 10) || 0, cost: parseFloat(r.querySelector('.gcost').value) || 0, big: r.querySelector('.gbig').checked };
+      var t = r.dataset.tier || 'big';
+      return { id: r.dataset.id || '', name: r.querySelector('.gname').value.trim(), qty: parseInt(r.querySelector('.gqty').value, 10) || 0, cost: parseFloat(r.querySelector('.gcost').value) || 0, tier: t, big: t === 'big' };
     });
   }
   function promoRow(pm, i) {
@@ -2362,9 +2431,9 @@ window.FX = (function () {
       fld('eFree', 'แถมกี่ครั้ง', '<input class="input" id="eFree" type="number" inputmode="numeric" min="0" value="' + efree + '">') + '</div>' +
       fld('eAmt', 'รับเงินทั้งหมด (บาท)', '<input class="input" id="eAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + e.amount + '">') +
       '<p class="lbl">รางวัลที่ลูกค้าได้ไปจริง</p>' +
-      gi.prizes.map(function (p) {
+      gi.prizes.map(function (p, pi, parr) {
         var cur = mine[p.id] || 0, avail = Math.max(0, p.qty - p.out) + cur;
-        return '<div class="hitrow" data-pid="' + esc(p.id) + '"><span><b>' + esc(p.name) + '</b><span class="sub">ให้ได้สูงสุด ' + avail + '</span></span><button type="button" data-hd="-1" aria-label="ลด">−</button><input class="input hq" type="number" inputmode="numeric" min="0" value="' + cur + '" aria-label="จำนวน ' + esc(p.name) + '"><button type="button" data-hd="1" aria-label="เพิ่ม">+</button></div>';
+        return tierHead(p, pi, parr) + '<div class="hitrow" data-pid="' + esc(p.id) + '"><span><b>' + esc(p.name) + '</b><span class="sub">ให้ได้สูงสุด ' + avail + '</span></span><button type="button" data-hd="-1" aria-label="ลด">−</button><input class="input hq" type="number" inputmode="numeric" min="0" value="' + cur + '" aria-label="จำนวน ' + esc(p.name) + '"><button type="button" data-hd="1" aria-label="เพิ่ม">+</button></div>';
       }).join('') +
       '<button class="btn-main" type="submit">บันทึกการแก้ไข</button>' +
       '<button type="button" class="btn-quiet danger" id="eDel" style="height:46px">ลบรอบนี้ทิ้ง (กดผิด)</button>' +
@@ -2377,17 +2446,27 @@ window.FX = (function () {
     $('shTitle').textContent = 'ตั้งค่าตู้ / แก้ไขรางวัล: ' + l.name;
     $('shForm').innerHTML =
       fld('gpPrice', 'ราคาต่อครั้ง (บาท)', '<input class="input" id="gpPrice" type="number" inputmode="decimal" min="0" step="0.01" value="' + l.gacha.price + '">') +
-      '<div class="fgroup"><p class="lbl">รางวัลในตู้</p><div class="fgroup" id="gPrizes"></div><button type="button" class="btn-quiet" id="gAdd">＋ เพิ่มรางวัล</button>' +
-      '<p class="hint">ติ๊ก "รางวัลใหญ่ (Hit)" เฉพาะรางวัลที่อยากนับโอกาส เช่น SAR รางวัลทั่วไปอย่าง Energy ไม่ต้องติ๊ก ทุนทั้งตู้จะคำนวณใหม่จากทุนรางวัล</p></div>' +
+      '<div class="fgroup"><p class="lbl">รางวัลในตู้ (แยกตามหมวด)</p><div class="fgroup" id="gPrizes"></div>' +
+      '<p class="hint">ทุนทั้งตู้คำนวณใหม่จากทุนของรางวัลทุกหมวด โอกาสได้ Hit นับเฉพาะหมวด "รางวัลใหญ่"</p></div>' +
       '<p class="calc" id="gpCalc"></p>' +
       '<div class="fgroup"><p class="lbl">โปรของตู้</p><div class="fgroup" id="gPromos"></div><button type="button" class="btn-quiet" id="gpAdd">＋ เพิ่มโปร</button></div>' +
       '<p class="hint">เช่น เล่น 5 แถม 1 = ลูกค้าจ่าย 5 ครั้ง ได้สุ่ม 6 ครั้ง ตอนขายเลือกโปรได้</p>' +
       '<button class="btn-main" type="submit">บันทึก</button>';
-    drawPrizes((l.gacha.prizes || []).map(function (p) { return { id: p.id, name: p.name, qty: p.qty, cost: p.cost, big: p.big !== false }; }));
+    drawPrizes((l.gacha.prizes || []).map(function (p) { return { id: p.id, name: p.name, qty: p.qty, cost: p.cost, tier: tierOf(p), big: tierOf(p) === 'big' }; }));
     drawPromos(l.gacha.promos || []);
     showSheet(); calcSheet();
   }
-  function drawPrizes(list) { $('gPrizes').innerHTML = '<div class="grow-cap" aria-hidden="true"><span>จำนวน</span><span>ทุนต่อชิ้น (บาท)</span><span></span></div>' + list.map(function (p, i) { return prizeRow(p, i, list.length); }).join(''); }
+  function drawPrizes(list) {
+    list = tierSort(list);
+    var k = 0;
+    $('gPrizes').innerHTML = TIERS.map(function (T) {
+      var mine = list.filter(function (p) { return tierOf(p) === T[0]; });
+      var qty = mine.reduce(function (a, p) { return a + (parseInt(p.qty, 10) || 0); }, 0);
+      return '<section class="gtier t-' + T[0] + '"><header><span class="tdot"></span><b>' + T[1] + '</b><small>' + T[2] + '</small></header>' +
+        mine.map(function (p) { return prizeRow(p, k++, list.length); }).join('') +
+        '<button type="button" class="gtier-add" data-gadd="' + T[0] + '">＋ เพิ่ม' + T[1].replace(' (Hit)', '') + '</button></section>';
+    }).join('');
+  }
   function readGachaForm() {
     return { name: $('gName').value.trim(), tickets: parseInt($('gTickets').value, 10) || 0, price: parseFloat($('gPrice').value) || 0,
       prizes: readPrizes().filter(function (x) { return x.name || x.qty > 0 || x.cost > 0; }), promos: readPromos() };
@@ -2417,8 +2496,8 @@ window.FX = (function () {
       fld('gName', 'ชื่อตู้', '<input class="input" id="gName" type="text" autocomplete="off" placeholder="เช่น ตู้สุ่ม Pokémon รอบ 1">') +
       '<div class="two">' + fld('gTickets', 'สุ่มได้ทั้งหมดกี่ครั้ง', '<input class="input" id="gTickets" type="number" inputmode="numeric" min="1" value="280">') +
       fld('gPrice', 'ราคาต่อครั้ง (บาท)', '<input class="input" id="gPrice" type="number" inputmode="decimal" min="0" step="0.01" value="400">') + '</div>' +
-      '<div class="fgroup"><p class="lbl">รางวัลในตู้</p><div class="fgroup" id="gPrizes"></div><button type="button" class="btn-quiet" id="gAdd">＋ เพิ่มรางวัลอีกแบบ</button>' +
-      '<p class="hint">แต่ละรางวัลใส่ ชื่อ · จำนวน · ทุนต่อชิ้น ติ๊ก Hit เฉพาะรางวัลใหญ่</p></div>' +
+      '<div class="fgroup"><p class="lbl">รางวัลในตู้ (แยกตามหมวด)</p><div class="fgroup" id="gPrizes"></div>' +
+      '<p class="hint">ใส่ชื่อ จำนวน และทุนต่อชิ้น ลงในหมวดของรางวัลนั้น โอกาสได้ Hit นับเฉพาะหมวด "รางวัลใหญ่"</p></div>' +
       '<div class="fgroup"><p class="lbl">โปรของตู้ (ไม่มีก็ได้)</p><div class="fgroup" id="gPromos"></div><button type="button" class="btn-quiet" id="gpAdd">＋ เพิ่มโปร เช่น เล่น 5 แถม 1</button></div>' +
       '<p class="calc" id="gCalc"></p>' +
       '<div class="fgroup"><p class="lbl">จ่ายเงินจาก</p><div class="chips" id="shAcct">' + acctChipsHtml(S.sheet.acct) + '</div></div>' +
@@ -2426,7 +2505,7 @@ window.FX = (function () {
       '<div class="actions2"><button type="button" class="btn-quiet" id="gDraft" style="height:48px">บันทึกร่างไว้ก่อน</button><button class="btn-main" type="submit">เปิดตู้นี้</button></div>' +
       '<p class="hint">ยังใส่ไม่ครบก็กด "บันทึกร่างไว้ก่อน" หรือปิดหน้านี้ไปได้ ระบบเก็บร่างไว้ให้ แล้วมาทำต่อที่แท็บตู้สุ่ม</p>';
     if (dr) { $('gName').value = dr.name || ''; if (dr.tickets) $('gTickets').value = dr.tickets; if (dr.price) $('gPrice').value = dr.price; }
-    drawPrizes(dr && dr.prizes.length ? dr.prizes : [{ name: 'Hit', qty: 61 }]);
+    drawPrizes(dr && dr.prizes.length ? dr.prizes : [{ tier: 'big' }]);
     drawPromos(dr ? dr.promos || [] : []);
     showSheet(); calcSheet();
     if (!dr) setTimeout(function () { $('gName').focus(); }, 50);
@@ -2442,8 +2521,8 @@ window.FX = (function () {
         '<button type="button" class="chip" data-gp="-1" aria-pressed="true">ไม่ใช้โปร</button>' +
         promos.map(function (pm, i) { return '<button type="button" class="chip" data-gp="' + i + '" aria-pressed="false">' + promoText(pm) + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="fgroup"><p class="lbl">ลูกค้าจ่ายกี่ครั้ง</p><div class="stepper"><button type="button" data-q="-1" aria-label="ลด">−</button><input class="input" id="sQty" type="number" inputmode="numeric" min="1" value="1" aria-label="จำนวนครั้ง"><button type="button" data-q="1" aria-label="เพิ่ม">+</button></div><p class="calc" id="gDraws"></p></div>' +
-      '<div class="fgroup"><p class="lbl">ได้รางวัลอะไรบ้าง (ไม่ได้ก็ปล่อย 0)</p>' + gi.prizes.map(function (p) {
-        return '<div class="hitrow" data-pid="' + esc(p.id) + '"><span><b>' + esc(p.name) + '</b><span class="sub">เหลือ ' + Math.max(0, p.qty - p.out) + (p.cost ? ' · ทุน ' + baht(p.cost) : '') + '</span></span><button type="button" data-hd="-1" aria-label="ลด">−</button><input class="input hq" type="number" inputmode="numeric" min="0" value="0" aria-label="จำนวน ' + esc(p.name) + '"><button type="button" data-hd="1" aria-label="เพิ่ม">+</button></div>';
+      '<div class="fgroup"><p class="lbl">ได้รางวัลอะไรบ้าง (ไม่ได้ก็ปล่อย 0)</p>' + gi.prizes.map(function (p, pi, parr) {
+        return tierHead(p, pi, parr) + '<div class="hitrow" data-pid="' + esc(p.id) + '"><span><b>' + esc(p.name) + '</b><span class="sub">เหลือ ' + Math.max(0, p.qty - p.out) + (p.cost ? ' · ทุน ' + baht(p.cost) : '') + '</span></span><button type="button" data-hd="-1" aria-label="ลด">−</button><input class="input hq" type="number" inputmode="numeric" min="0" value="0" aria-label="จำนวน ' + esc(p.name) + '"><button type="button" data-hd="1" aria-label="เพิ่ม">+</button></div>';
       }).join('') + '</div>' +
       fld('sTotal', 'รับเงินทั้งหมด (แก้ได้ถ้ามีส่วนลด)', '<input class="input" id="sTotal" type="number" inputmode="decimal" min="0" step="0.01">') +
       '<p class="calc" id="sCalc"></p>' +
@@ -3466,7 +3545,7 @@ window.FX = (function () {
       var pmx = sh.promos[sh.pm]; if (pmx && (parseInt($('sQty').value, 10) || 0) < pmx.buy) $('sQty').value = pmx.buy;
       calcSheet(); return;
     }
-    if (b.id === 'gAdd') { var gl = readPrizes(); gl.push({ big: false }); drawPrizes(gl); calcSheet(); return; }
+    if (b.dataset.gadd) { var gl = readPrizes(), gt = b.dataset.gadd; gl.push({ tier: gt, big: gt === 'big' }); drawPrizes(gl); calcSheet(); var gn2 = document.querySelectorAll('#gPrizes .gtier.t-' + gt + ' .gname'); if (gn2.length) gn2[gn2.length - 1].focus(); return; }
     if (b.dataset.grm) { var gr = readPrizes(); gr.splice(+b.dataset.grm, 1); drawPrizes(gr); calcSheet(); return; }
     if (b.dataset.hd) { var hin = b.closest('.hitrow').querySelector('.hq'); hin.value = Math.max(0, (parseInt(hin.value, 10) || 0) + parseInt(b.dataset.hd, 10)); calcSheet(); return; }
     if (b.id === 'addItem') { var li = readItems(); li.push({ unit: (li[li.length - 1] || {}).unit || 'ชิ้น' }); drawItems(li); calcSheet(); var r = document.querySelectorAll('#itemsHost .iname'); r[r.length - 1].focus(); }
