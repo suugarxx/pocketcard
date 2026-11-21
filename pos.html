@@ -6,7 +6,8 @@
 <title>Pocketcard POS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#FFCB3D">
+<meta name="theme-color" content="#FFF8E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17152B" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1160,7 +1161,7 @@ window.FX = (function () {
     pack.promo = S.promo;
     var w = await sb.from('settings').upsert({ user_id: user.id, accounts: pack });
     if (w.error) { toast('บันทึกไม่สำเร็จ ลองใหม่'); return; }
-    toast('บันทึกโปรแล้ว'); S.view = 'new'; render();
+    toast('บันทึกโปรแล้ว'); navPage('new'); S.view = 'new'; render();
   }
   function renderToday(os) {
     var today = ymd(new Date()), m = stock(), sales = 0, qty = 0, profit = 0;
@@ -1216,9 +1217,9 @@ window.FX = (function () {
     $('coCust').value = ''; $('coNote').value = ''; $('coMsg').textContent = '';
     S.ship = 'charge';
     drawCheckout();
-    $('sheet').hidden = false; document.body.style.overflow = 'hidden';
+    $('sheet').hidden = false; document.body.style.overflow = 'hidden'; navSheetOpen();
   }
-  function closeCheckout() { $('sheet').hidden = true; document.body.style.overflow = ''; }
+  function closeCheckout() { $('sheet').hidden = true; document.body.style.overflow = ''; navSheetClosed(); }
   function drawCheckout() {
     var m = stock();
     $('cartLines').innerHTML = S.cart.map(function (c, i) {
@@ -1310,7 +1311,7 @@ window.FX = (function () {
   /* ---------- wiring ---------- */
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
-    if (b.dataset.view) { S.view = b.dataset.view; S.armed = null; render(); window.scrollTo(0, 0); }
+    if (b.dataset.view) { if (b.dataset.view !== S.view) navPage(b.dataset.view); S.view = b.dataset.view; S.armed = null; render(); window.scrollTo(0, 0); }
     else if (b.dataset.ch) { S.ch = b.dataset.ch; renderNew(); }
     else if (b.dataset.add) { var p = b.dataset.add.split('|'); addToCart(p[0], p[1]); }
     else if (b.dataset.ship) { S.shipOpen = b.dataset.ship; render(); var f = $('trk-' + b.dataset.ship); if (f) f.focus(); }
@@ -1338,7 +1339,39 @@ window.FX = (function () {
     }
   });
   $('q').addEventListener('input', function () { S.q = this.value; renderNew(); });
-  $('promoBtn').addEventListener('click', function () { S.view = 'promo'; render(); });
+  $('promoBtn').addEventListener('click', function () { if (S.view !== 'promo') navPage('promo'); S.view = 'promo'; render(); });
+  /* ---------- Android back button: close the open sheet first, then go back to the shop's home page ---------- */
+  var NAV = { sheet: false, skip: 0 };
+  function navSheetOpen() {
+    if (NAV.sheet) return;
+    NAV.sheet = true;
+    try { history.pushState({ sheet: 1, page: S.view }, '', location.href); } catch (e) { NAV.sheet = false; }
+  }
+  function navSheetClosed() {
+    if (!NAV.sheet) return;
+    setTimeout(function () {
+      if (!NAV.sheet || !$('sheet').hidden) return;      /* another sheet opened straight away: keep the entry */
+      NAV.sheet = false;
+      if (history.state && history.state.sheet) { NAV.skip++; history.back(); }
+    }, 0);
+  }
+  function navPage(p) {
+    var st = history.state || {};
+    try {
+      if (p === 'new') { if (st.page && st.page !== 'new' && !st.sheet) { NAV.skip++; history.back(); } }
+      else if (st.page && st.page !== 'new') history.replaceState({ page: p }, '', '#' + p);
+      else history.pushState({ page: p }, '', '#' + p);
+    } catch (e) { /* ignore */ }
+  }
+  window.addEventListener('popstate', function (ev) {
+    if (NAV.skip) { NAV.skip--; return; }
+    if (NAV.sheet) { NAV.sheet = false; if (!$('sheet').hidden) closeCheckout(); return; }
+    if (!$('sheet').hidden) closeCheckout();
+    var st = ev.state || {};
+    (S.view = st.page || 'new', S.armed = null, render(), window.scrollTo(0, 0));
+  });
+
+  try { history.replaceState({ page: 'new' }, '', location.pathname); } catch (e) { /* ignore */ }
   $('pFee').addEventListener('input', function () { S.promo = { fee: parseFloat(this.value) || 0, freeAt: S.promo.freeAt || 0 }; });
   $('pCustom').addEventListener('input', function () { var v = parseInt(this.value, 10); if (v > 1) { S.promo = { fee: S.promo.fee || 0, freeAt: v }; Array.prototype.forEach.call($('pRule').children, function (c) { c.setAttribute('aria-pressed', String(+c.dataset.rule === v)); }); } });
   $('pSave').addEventListener('click', savePromo);

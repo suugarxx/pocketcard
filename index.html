@@ -6,7 +6,8 @@
 <title>Pocketcard</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#FFCB3D">
+<meta name="theme-color" content="#FFF8E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17152B" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2808,8 +2809,8 @@ window.FX = (function () {
     return S.accounts.map(function (a) { return '<button type="button" class="chip" data-a="' + esc(a.id) + '" aria-pressed="' + (a.id === sel) + '">' + esc(a.name) + '</button>'; }).join('');
   }
   function fld(id, label, input) { return '<div class="field"><label for="' + id + '">' + label + '</label>' + input + '</div>'; }
-  function showSheet() { $('shMsg').textContent = ''; $('shMsg').className = 'msg'; $('sheet').hidden = false; document.body.style.overflow = 'hidden'; }
-  function hideSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; S.sheet = null; }
+  function showSheet() { $('shMsg').textContent = ''; $('shMsg').className = 'msg'; $('sheet').hidden = false; document.body.style.overflow = 'hidden'; navSheetOpen(); }
+  function hideSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; S.sheet = null; navSheetClosed(); }
   function shSay(t) { $('shMsg').textContent = t; $('shMsg').className = 'msg err'; }
   var toastTimer = null;
   function toast(t) { var el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 2600); }
@@ -3592,12 +3593,13 @@ window.FX = (function () {
   }
 
   /* ---------- tabs ---------- */
-  function setTab(t, keepScroll) {
+  function setTab(t, keepScroll, fromNav) {
     if (!TABS[t]) t = 'home';
+    var was = S.tab;
     S.tab = t;
     ['home', 'hist', 'add', 'lot', 'money', 'gacha'].forEach(function (k) { $('p-' + k).hidden = k !== t; });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === (t === 'money' ? 'home' : t))); });
-    try { history.replaceState(null, '', '#' + t); } catch (e) { /* ignore */ }
+    if (!fromNav && t !== was) navPage(t);
     renderHeader();
     if (t === 'home') renderChart();
     if (!keepScroll) window.scrollTo(0, 0);
@@ -3801,9 +3803,42 @@ window.FX = (function () {
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.tab === 'home') renderChart(); }, 120); });
 
   $('fDate').value = ymd(now);
+
+  /* ---------- Android back button: close the open sheet first, then go back to the shop's home page ---------- */
+  var NAV = { sheet: false, skip: 0 };
+  function navSheetOpen() {
+    if (NAV.sheet) return;
+    NAV.sheet = true;
+    try { history.pushState({ sheet: 1, page: S.tab }, '', location.href); } catch (e) { NAV.sheet = false; }
+  }
+  function navSheetClosed() {
+    if (!NAV.sheet) return;
+    setTimeout(function () {
+      if (!NAV.sheet || !$('sheet').hidden) return;      /* another sheet opened straight away: keep the entry */
+      NAV.sheet = false;
+      if (history.state && history.state.sheet) { NAV.skip++; history.back(); }
+    }, 0);
+  }
+  function navPage(p) {
+    var st = history.state || {};
+    try {
+      if (p === 'home') { if (st.page && st.page !== 'home' && !st.sheet) { NAV.skip++; history.back(); } }
+      else if (st.page && st.page !== 'home') history.replaceState({ page: p }, '', '#' + p);
+      else history.pushState({ page: p }, '', '#' + p);
+    } catch (e) { /* ignore */ }
+  }
+  window.addEventListener('popstate', function (ev) {
+    if (NAV.skip) { NAV.skip--; return; }
+    if (NAV.sheet) { NAV.sheet = false; if (!$('sheet').hidden) closeSheet(); return; }
+    if (!$('sheet').hidden) closeSheet();
+    var st = ev.state || {};
+    setTab(st.page || 'home', false, true);
+  });
+
   var h0 = (location.hash || '').replace('#', '');
-  if (TABS[h0]) S.tab = h0;
-  setTab(S.tab, true);
+  try { history.replaceState({ page: 'home' }, '', '#home'); } catch (e) { /* ignore */ }
+  S.tab = 'home';
+  setTab(TABS[h0] ? h0 : 'home', true);
   init();
 })();
 </script>
