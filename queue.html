@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocketcard ออเดอร์เข้า</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFF8E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17152B" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #FFF8E7; --surface: #FFFFFF; --ink: #3A2E2A; --muted: #8A7A70; --line: #F1E3C8; --soft: #FFF1D0;
+  --accent: #2F7BF5; --red: #F0483E; --red-dark: #C7322B; --good: #0B7A43; --good-bg: #DDF5E7; --warn: #9A5B00; --warn-bg: #FFF0CC;
+  --font: "Anuphan", "Noto Sans Thai", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #17152B; --surface: #25224A; --ink: #F6F0E6; --muted: #B5ADC6; --line: #36325A; --soft: #2F2B5C; --accent: #7FB4FF; --good: #6FE0A6; --good-bg: rgba(111, 224, 166, .14); --warn: #FFCB3D; --warn-bg: rgba(255, 203, 61, .14); }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font); min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: env(safe-area-inset-top); }
+h1 { margin: 0; font-size: 22px; font-weight: 700; }
+h1 small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.live i { width: 9px; height: 9px; border-radius: 50%; background: #9AA3B2; }
+.live.on i { background: #2FB380; box-shadow: 0 0 0 0 rgba(47, 179, 128, .6); animation: pulse 2s infinite; }
+.live.err i { background: var(--red); }
+@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(47, 179, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(47, 179, 128, 0); } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 16px; font-weight: 700; font-size: 17px; }
+.btn.main { background: linear-gradient(135deg, #FF6B6B, var(--red)); color: #fff; box-shadow: 0 4px 0 var(--red-dark); }
+.btn.main:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--red-dark); }
+.btn.quiet { background: var(--surface); border: 1.5px solid var(--line); }
+.start { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 22px; background: var(--surface); border: 1.5px solid var(--line); text-align: center; }
+.start p { margin: 0; color: var(--muted); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stats div { padding: 12px 14px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--line); }
+.stats span { display: block; font-size: 13px; color: var(--muted); }
+.stats b { font-size: 30px; line-height: 1.1; font-weight: 700; }
+.stats .wait b { color: var(--red); }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.card.new { border-color: var(--red); animation: flash 1.2s ease 3; }
+@keyframes flash { 50% { background: rgba(240, 72, 62, .14); } }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .time { font-size: 14px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.card .who { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.card li { font-size: 19px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.card li small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--soft); color: var(--muted); }
+.tag.gacha { background: rgba(255, 176, 32, .2); color: var(--warn); }
+.tag.buf { background: rgba(47, 123, 245, .15); color: var(--accent); }
+.tag.pos { background: var(--good-bg); color: var(--good); }
+.card .done-btn { min-height: 48px; border-radius: 14px; border: 0; background: var(--good); color: #fff; font-weight: 700; font-size: 16px; }
+@media (prefers-color-scheme: dark) { .card .done-btn { color: #0E2A1C; } }
+.card.done { opacity: .6; box-shadow: none; }
+.card.done li { font-size: 16px; text-decoration: line-through; text-decoration-thickness: 1px; }
+.card .undo { align-self: flex-start; border: 0; background: none; color: var(--accent); font-size: 14px; padding: 4px 0; min-height: 36px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 20px; }
+details summary { cursor: pointer; padding: 8px 2px; font-weight: 600; color: var(--muted); }
+details .list { margin-top: 6px; }
+.note { font-size: 13px; color: var(--muted); text-align: center; margin: 0; }
+.msg { min-height: 1.4em; font-size: 14px; color: var(--muted); margin: 0; }
+.msg.err { color: var(--red); }
+#auth form { display: flex; flex-direction: column; gap: 10px; }
+.input { width: 100%; height: 52px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+.pw { display: flex; gap: 8px; } .pw .input { flex: 1; } .pw button { min-width: 72px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+label span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px; background: #2A2750; color: #fff; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); z-index: 10; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ออเดอร์เข้า<small>หน้าสำหรับคนเปิดการ์ด · Pocketcard</small></h1>
+    <span class="live" id="live"><i></i><span id="liveText">ยังไม่เชื่อมต่อ</span></span>
+  </header>
+
+  <section id="auth" hidden>
+    <form id="authForm" class="start">
+      <p id="authLead">เข้าสู่ระบบด้วยบัญชีร้านเดียวกับแอป Pocketcard</p>
+      <label><span>อีเมล</span><input class="input" id="aEmail" type="email" autocomplete="username" required></label>
+      <label><span>รหัสผ่าน</span><span class="pw"><input class="input" id="aPass" type="password" autocomplete="current-password" required><button type="button" id="pwToggle" aria-pressed="false">แสดง</button></span></label>
+      <button class="btn main" type="submit">เข้าสู่ระบบ</button>
+      <p class="msg" id="authMsg" role="status"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="start" id="startBox">
+      <p>กดเริ่มเพื่อให้หน้านี้ส่งเสียง สั่น และแจ้งเตือนเมื่อมีออเดอร์ใหม่ เปิดหน้านี้ค้างไว้ หน้าจอจะไม่ดับเอง</p>
+      <button class="btn main" type="button" id="startBtn">เริ่มรับออเดอร์</button>
+    </div>
+    <div class="stats">
+      <div class="wait"><span>รอเปิด</span><b id="nWait">0</b></div>
+      <div><span>เปิดแล้ววันนี้</span><b id="nDone">0</b></div>
+    </div>
+    <div class="list" id="waitList"></div>
+    <details id="doneBox" hidden><summary id="doneSum">เปิดแล้ว</summary><div class="list" id="doneList"></div></details>
+    <p class="note">หน้านี้เช็กออเดอร์ใหม่ทุก 10 วินาที เมื่อซีบันทึกการขายในแอป Pocketcard ออเดอร์จะขึ้นที่นี่</p>
+    <button class="btn quiet" type="button" id="soundTest">ทดลองเสียงแจ้งเตือน</button>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var cfg = window.APP_CONFIG || {};
+  var sb = null, user = null, timer = null, wake = null, audio = null, started = false;
+  var S = { day: '', entries: [], done: {}, lots: [], products: [], seen: null, loading: false };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function hm(t) { if (!t) return ''; var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' น.'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
+  function setLive(state, text) { $('live').className = 'live' + (state ? ' ' + state : ''); $('liveText').textContent = text; }
+
+  /* ---------- what to open for each sale ---------- */
+  function lotById(id) { for (var i = 0; i < S.lots.length; i++) if (S.lots[i].id === id) return S.lots[i]; return null; }
+  function prodById(id) { for (var i = 0; i < S.products.length; i++) if (S.products[i].id === id) return S.products[i]; return null; }
+  function isOrder(e) { return e && e.type === 'income' && !e.s && (e.lot || e.prod || e.buf || e.ord); }
+  function line(e) {
+    var lot = e.lot ? lotById(e.lot) : null, q = e.qty || 1;
+    if (e.buf) return { kind: 'buf', tag: 'บุฟเฟ่', text: 'บุฟเฟ่ ' + (e.buf === 'p' ? 'Premium' : 'Normal'), sub: e.hit ? 'ได้ ' + e.hit : '' };
+    if (lot && lot.gacha) {
+      var free = e.freeQty || 0;
+      return { kind: 'gacha', tag: 'ตู้สุ่ม', text: 'ตู้ ' + lot.name + ' × ' + q + ' ครั้ง', sub: free ? '(จ่าย ' + (q - free) + ' แถม ' + free + ')' : '' };
+    }
+    var name = '', unit = 'ชิ้น';
+    if (lot) { (lot.items || []).forEach(function (it) { if (it.id === e.item) { name = it.name || lot.name; unit = it.unit || unit; } }); if (!name) name = lot.name; }
+    else if (e.prod) { var p = prodById(e.prod); if (p) { name = p.name; unit = p.unit || unit; } }
+    return { kind: 'prod', tag: 'สินค้า', text: (name || e.note || e.cat) + ' × ' + q + ' ' + unit, sub: '' };
+  }
+  function groups() {
+    var map = {}, out = [];
+    S.entries.forEach(function (e) {
+      if (!isOrder(e)) return;
+      var key = e.ord ? 'o:' + e.ord : 'e:' + e.id, g = map[key];
+      if (!g) { g = map[key] = { key: key, t: e.t || 0, ord: e.ord, no: e.ordNo, cust: e.cust || '', ch: e.ch || '', lines: [] }; out.push(g); }
+      g.lines.push(line(e));
+      if ((e.t || 0) < g.t) g.t = e.t || 0;
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+
+  /* ---------- draw ---------- */
+  function card(g, done, fresh) {
+    var tags = {}, kinds = g.ord ? ['pos'] : [];
+    g.lines.forEach(function (l) { if (!tags[l.kind]) { tags[l.kind] = 1; kinds.push(l.kind); } });
+    var names = { pos: 'ออเดอร์ออนไลน์', gacha: 'ตู้สุ่ม', buf: 'บุฟเฟ่', prod: 'สินค้า' };
+    return '<article class="card' + (done ? ' done' : '') + (fresh ? ' new' : '') + '">' +
+      '<div class="top"><span>' + kinds.map(function (k) { return '<span class="tag ' + k + '">' + names[k] + '</span>'; }).join(' ') + '</span><span class="time">' + esc(hm(g.t)) + '</span></div>' +
+      (g.ord ? '<div class="who">ออเดอร์ #' + esc(g.no || '') + (g.cust ? ' · ' + esc(g.cust) : '') + '</div>' : '') +
+      '<ul>' + g.lines.map(function (l) { return '<li>' + esc(l.text) + (l.sub ? ' <small>' + esc(l.sub) + '</small>' : '') + '</li>'; }).join('') + '</ul>' +
+      (done ? '<button type="button" class="undo" data-undo="' + esc(g.key) + '">ยังไม่ได้เปิด (ย้ายกลับ)</button>'
+            : '<button type="button" class="done-btn" data-done="' + esc(g.key) + '">เปิดเสร็จแล้ว</button>') +
+      '</article>';
+  }
+  function render(freshKeys) {
+    var all = groups(), wait = all.filter(function (g) { return !S.done[g.key]; }), done = all.filter(function (g) { return S.done[g.key]; });
+    freshKeys = freshKeys || {};
+    $('nWait').textContent = wait.length; $('nDone').textContent = done.length;
+    $('waitList').innerHTML = wait.length ? wait.map(function (g) { return card(g, false, freshKeys[g.key]); }).join('') : '<div class="empty">ยังไม่มีออเดอร์รอเปิด</div>';
+    $('doneBox').hidden = !done.length;
+    $('doneSum').textContent = 'เปิดแล้ว ' + done.length + ' ออเดอร์';
+    $('doneList').innerHTML = done.slice().reverse().map(function (g) { return card(g, true); }).join('');
+    document.title = (wait.length ? '(' + wait.length + ') ' : '') + 'Pocketcard ออเดอร์เข้า';
+  }
+
+  /* ---------- alerts ---------- */
+  function beep() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      [0, 0.22, 0.44].forEach(function (d, i) {
+        var o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + d;
+        o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+        o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + 0.22);
+      });
+    } catch (e) { /* no sound */ }
+  }
+  function alertNew(list) {
+    beep();
+    if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 500]);
+    var body = list.map(function (g) { return g.lines.map(function (l) { return l.text; }).join(', '); }).join('\n');
+    toast('ออเดอร์ใหม่ ' + list.length + ' รายการ');
+    if (window.Notification && Notification.permission === 'granted') {
+      var opt = { body: body, icon: 'icons/icon-192.png', tag: 'pocketcard-order', renotify: true, vibrate: [300, 120, 300] };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification('มีออเดอร์ใหม่ ' + list.length + ' รายการ', opt); }).catch(function () { try { new Notification('มีออเดอร์ใหม่', opt); } catch (e) { /* ignore */ } });
+      else try { new Notification('มีออเดอร์ใหม่', opt); } catch (e) { /* ignore */ }
+    }
+  }
+  async function keepAwake() {
+    try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- data ---------- */
+  async function load() {
+    if (!sb || !user || S.loading) return;
+    S.loading = true;
+    var today = ymd(new Date());
+    if (today !== S.day) { S.day = today; S.seen = null; S.done = {}; S.entries = []; }
+    try {
+      var r = await Promise.all([
+        sb.from('days').select('day,entries').eq('user_id', user.id).eq('day', today),
+        sb.from('days').select('day,entries').eq('user_id', user.id).eq('day', 'q:' + today),
+        sb.from('settings').select('accounts').eq('user_id', user.id).maybeSingle()
+      ]);
+      if (r[0].error || r[1].error) throw (r[0].error || r[1].error);
+      var rows = r[0].data || [], qrows = r[1].data || [], st = r[2].data && r[2].data.accounts;
+      var row = rows.filter(function (x) { return x.day === today; })[0], qrow = qrows.filter(function (x) { return x.day === 'q:' + today; })[0];
+      S.entries = row && Array.isArray(row.entries) ? row.entries : [];
+      var d = qrow && qrow.entries && qrow.entries[0] && qrow.entries[0].done;
+      S.done = {}; (Array.isArray(d) ? d : []).forEach(function (k) { S.done[k] = 1; });
+      if (st && !Array.isArray(st)) { S.lots = Array.isArray(st.lots) ? st.lots : []; S.products = Array.isArray(st.products) ? st.products : []; }
+      var all = groups(), fresh = {}, newOnes = [];
+      if (S.seen) all.forEach(function (g) { if (!S.seen[g.key] && !S.done[g.key]) { fresh[g.key] = 1; newOnes.push(g); } });
+      S.seen = {}; all.forEach(function (g) { S.seen[g.key] = 1; });
+      render(fresh);
+      if (newOnes.length && started) alertNew(newOnes);
+      setLive('on', 'เชื่อมต่ออยู่ · ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()));
+    } catch (e) {
+      setLive('err', 'เชื่อมต่อไม่ได้ กำลังลองใหม่');
+    }
+    S.loading = false;
+  }
+  function saveDone() {
+    var keys = Object.keys(S.done), day = S.day;
+    var q = keys.length ? sb.from('days').upsert({ user_id: user.id, day: 'q:' + day, entries: [{ done: keys }] }) : sb.from('days').delete().eq('user_id', user.id).eq('day', 'q:' + day);
+    q.then(function (r) { if (r && r.error) toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); });
+  }
+  function startPolling() { clearInterval(timer); load(); timer = setInterval(load, 10000); }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.done) { S.done[b.dataset.done] = 1; saveDone(); render(); toast('เปิดเสร็จแล้ว'); }
+    else if (b.dataset.undo) { delete S.done[b.dataset.undo]; saveDone(); render(); }
+  });
+  $('startBtn').addEventListener('click', function () {
+    started = true; beep(); keepAwake();
+    if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(function () {});
+    $('startBox').hidden = true; toast('เริ่มรับออเดอร์แล้ว');
+  });
+  $('soundTest').addEventListener('click', function () { beep(); if (navigator.vibrate) navigator.vibrate(300); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && user) { load(); if (started) keepAwake(); } });
+
+  /* ---------- auth ---------- */
+  function authMsg(t, err) { $('authMsg').textContent = t || ''; $('authMsg').className = 'msg' + (err ? ' err' : ''); }
+  function setUser(u) {
+    user = u;
+    $('app').hidden = !u; $('auth').hidden = !!u;
+    if (u) { $('aPass').value = ''; authMsg(''); startPolling(); } else { clearInterval(timer); setLive('', 'ยังไม่เชื่อมต่อ'); }
+  }
+  $('pwToggle').addEventListener('click', function () {
+    var show = $('aPass').type === 'password';
+    $('aPass').type = show ? 'text' : 'password'; this.textContent = show ? 'ซ่อน' : 'แสดง'; this.setAttribute('aria-pressed', String(show));
+  });
+  $('authForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var email = $('aEmail').value.trim(), pass = $('aPass').value;
+    if (!email || !pass) { authMsg('ใส่อีเมลและรหัสผ่าน', true); return; }
+    authMsg('กำลังเข้าสู่ระบบ…');
+    var r; try { r = await sb.auth.signInWithPassword({ email: email, password: pass }); } catch (e) { r = { error: e }; }
+    if (r.error) authMsg(/invalid login/i.test(String(r.error.message)) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : 'เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง', true);
+  });
+  async function init() {
+    $('auth').hidden = false;
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !window.supabase) { $('authForm').querySelector('button').disabled = true; $('authLead').textContent = 'ยังไม่ได้ตั้งค่า Supabase'; return; }
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    sb.auth.onAuthStateChange(function (ev, session) {
+      var u = session ? session.user : null;
+      if ((u && u.id) === (user && user.id)) return;
+      setTimeout(function () { setUser(u); }, 0);
+    });
+    var r = await sb.auth.getSession();
+    var u0 = r.data && r.data.session ? r.data.session.user : null;
+    if ((u0 && u0.id) !== (user && user.id)) setUser(u0);
+  }
+  init();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { /* ignore */ });
+})();
+</script>
+</body>
+</html>

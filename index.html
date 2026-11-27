@@ -1079,6 +1079,7 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
         <div class="sec-head"><h2 id="menuTitle">เมนูร้าน</h2></div>
         <div class="mlist">
           <a class="mrow" href="pos.html"><span class="mrow-main"><b>POS รับออเดอร์ออนไลน์</b><small>ใส่ตะกร้า ค่าส่ง รวมส่ง ติดตามการส่ง</small></span><span class="chev" aria-hidden="true">›</span></a>
+          <a class="mrow" href="queue.html"><span class="mrow-main"><b>หน้าออเดอร์เข้า (คนเปิดการ์ด)</b><small>เปิดบนเครื่องคนเปิดการ์ด มีเสียงเตือนเมื่อมีออเดอร์ใหม่</small></span><span class="chev" aria-hidden="true">›</span></a>
           <button type="button" class="mrow" id="pendStrip" data-go="money" data-money="pend"><span class="mrow-main"><b>เงินรอเข้า</b><small id="pendStripText"></small></span><span class="mrow-val" id="pendVal">฿0</span><span class="chev" aria-hidden="true">›</span></button>
           <button type="button" class="mrow extra" data-go="lot"><span class="mrow-main"><b>ของในร้าน (ราคาทุน)</b><small id="stockLeft"></small></span><span class="mrow-val" id="stockVal">฿0</span><span class="chev" aria-hidden="true">›</span></button>
           <button type="button" class="mrow" data-go="money" data-money="acct"><span class="mrow-main"><b>เงินในบัญชี</b><small>เงินสด ธนาคาร</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -1466,6 +1467,7 @@ window.FX = (function () {
     (r[0].data || []).forEach(function (row) {
       if (!Array.isArray(row.entries) || !row.entries.length) return;
       /* product photos are kept in the same table under an 'img:<product id>' key */
+      if (String(row.day).indexOf('q:') === 0) return;   /* order-queue status written by queue.html */
       if (String(row.day).indexOf('img:') === 0) { if (row.entries[0] && row.entries[0].img) imgs[String(row.day).slice(4)] = row.entries[0].img; return; }
       days[row.day] = { entries: row.entries };
     });
