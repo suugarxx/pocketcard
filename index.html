@@ -993,6 +993,10 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .einfo { margin: 0; padding: 0 14px 6px 66px; font-size: 13px; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
 .tools { justify-content: center; opacity: .85; }
 .gtoday { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 14px; }
+
+.grow, .gtier .grow { grid-template-areas: "n n n" "q c x" "p p p"; }
+.grow .gper { grid-area: p; font-size: 13px; font-weight: 600; color: var(--accent); min-height: 0; }
+.grow .gper:empty { display: none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -2369,17 +2373,21 @@ window.FX = (function () {
     var t = tierOf(p); if (i && tierOf(arr[i - 1]) === t) return '';
     return li ? '<li class="gtier-li t-' + t + '"><span class="tdot"></span>' + tierName(t) + '</li>' : '<p class="gtier-sub t-' + t + '"><span class="tdot"></span>' + tierName(t) + '</p>';
   }
+  function prizeTotal(p) { if (p.total > 0) return p.total; var q = parseInt(p.qty, 10) || 0, c = parseFloat(p.cost) || 0; return q && c ? Math.round(q * c * 100) / 100 : 0; }
+  function perText(total, qty) { return total > 0 && qty > 0 ? 'ตกชิ้นละ ' + baht(Math.round(total / qty * 100) / 100) : total > 0 ? 'ใส่จำนวนเพื่อคิดทุนต่อชิ้น' : ''; }
   function prizeRow(p, i, n) {
+    var tot = prizeTotal(p), q = parseInt(p.qty, 10) || 0;
     return '<div class="grow t-' + tierOf(p) + '" data-i="' + i + '" data-id="' + esc(p.id || '') + '" data-tier="' + tierOf(p) + '">' +
       '<input class="input gname" type="text" autocomplete="off" placeholder="ชื่อรางวัล" value="' + esc(p.name || '') + '" aria-label="ชื่อรางวัล">' +
-      '<label class="gmini"><span>จำนวน</span><input class="input gqty" type="number" inputmode="numeric" min="1" placeholder="0" value="' + (p.qty || '') + '" aria-label="จำนวนรางวัล"></label>' +
-      '<label class="gmini"><span>ทุน/ชิ้น (บาท)</span><input class="input gcost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="' + (p.cost || '') + '" aria-label="ต้นทุนต่อชิ้นของรางวัลนี้"></label>' +
-      '<button type="button" class="grm" data-grm="' + i + '" aria-label="ลบรางวัลนี้">✕</button></div>';
+      '<label class="gmini"><span>จำนวน</span><input class="input gqty" type="number" inputmode="numeric" min="1" placeholder="0" value="' + (q || '') + '" aria-label="จำนวนรางวัล"></label>' +
+      '<label class="gmini"><span>ทุนรวมทั้งหมด (บาท)</span><input class="input gtotal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="' + (tot || '') + '" aria-label="ต้นทุนรวมของรางวัลนี้ทั้งหมด"></label>' +
+      '<button type="button" class="grm" data-grm="' + i + '" aria-label="ลบรางวัลนี้">✕</button>' +
+      '<small class="gper">' + perText(tot, q) + '</small></div>';
   }
   function readPrizes() {
     return Array.prototype.map.call(document.querySelectorAll('#gPrizes .grow'), function (r) {
-      var t = r.dataset.tier || 'big';
-      return { id: r.dataset.id || '', name: r.querySelector('.gname').value.trim(), qty: parseInt(r.querySelector('.gqty').value, 10) || 0, cost: parseFloat(r.querySelector('.gcost').value) || 0, tier: t, big: t === 'big' };
+      var t = r.dataset.tier || 'big', q = parseInt(r.querySelector('.gqty').value, 10) || 0, tot = parseFloat(r.querySelector('.gtotal').value) || 0;
+      return { id: r.dataset.id || '', name: r.querySelector('.gname').value.trim(), qty: q, cost: q > 0 ? tot / q : 0, total: tot, tier: t, big: t === 'big' };
     });
   }
   function promoRow(pm, i) {
@@ -2448,7 +2456,7 @@ window.FX = (function () {
     $('shForm').innerHTML =
       fld('gpPrice', 'ราคาต่อครั้ง (บาท)', '<input class="input" id="gpPrice" type="number" inputmode="decimal" min="0" step="0.01" value="' + l.gacha.price + '">') +
       '<div class="fgroup"><p class="lbl">รางวัลในตู้ (แยกตามหมวด)</p><div class="fgroup" id="gPrizes"></div>' +
-      '<p class="hint">ทุนทั้งตู้คำนวณใหม่จากทุนของรางวัลทุกหมวด โอกาสได้ Hit นับเฉพาะหมวด "รางวัลใหญ่"</p></div>' +
+      '<p class="hint">ใส่ทุนรวมของรางวัลแต่ละอย่าง ระบบหารให้เองว่าตกชิ้นละเท่าไหร่ ทุนทั้งตู้รวมจากทุกหมวด</p></div>' +
       '<p class="calc" id="gpCalc"></p>' +
       '<div class="fgroup"><p class="lbl">โปรของตู้</p><div class="fgroup" id="gPromos"></div><button type="button" class="btn-quiet" id="gpAdd">＋ เพิ่มโปร</button></div>' +
       '<p class="hint">เช่น เล่น 5 แถม 1 = ลูกค้าจ่าย 5 ครั้ง ได้สุ่ม 6 ครั้ง ตอนขายเลือกโปรได้</p>' +
@@ -2498,7 +2506,7 @@ window.FX = (function () {
       '<div class="two">' + fld('gTickets', 'สุ่มได้ทั้งหมดกี่ครั้ง', '<input class="input" id="gTickets" type="number" inputmode="numeric" min="1" value="280">') +
       fld('gPrice', 'ราคาต่อครั้ง (บาท)', '<input class="input" id="gPrice" type="number" inputmode="decimal" min="0" step="0.01" value="400">') + '</div>' +
       '<div class="fgroup"><p class="lbl">รางวัลในตู้ (แยกตามหมวด)</p><div class="fgroup" id="gPrizes"></div>' +
-      '<p class="hint">ใส่ชื่อ จำนวน และทุนต่อชิ้น ลงในหมวดของรางวัลนั้น โอกาสได้ Hit นับเฉพาะหมวด "รางวัลใหญ่"</p></div>' +
+      '<p class="hint">ใส่ชื่อ จำนวน และ<b>ทุนรวมทั้งหมด</b>ของรางวัลนั้น ระบบคิดทุนต่อชิ้นให้เอง โอกาสได้ Hit นับเฉพาะหมวด "รางวัลใหญ่"</p></div>' +
       '<div class="fgroup"><p class="lbl">โปรของตู้ (ไม่มีก็ได้)</p><div class="fgroup" id="gPromos"></div><button type="button" class="btn-quiet" id="gpAdd">＋ เพิ่มโปร เช่น เล่น 5 แถม 1</button></div>' +
       '<p class="calc" id="gCalc"></p>' +
       '<div class="fgroup"><p class="lbl">จ่ายเงินจาก</p><div class="chips" id="shAcct">' + acctChipsHtml(S.sheet.acct) + '</div></div>' +
@@ -2958,10 +2966,10 @@ window.FX = (function () {
   }
   function calcSheet() {
     var sh = S.sheet; if (!sh || sh.kind === 'pick' || sh.kind === 'pview' || sh.kind === 'prod' || sh.kind === 'bsell' || sh.kind === 'bfill' || sh.simple || sh.kind === 'stockset' || sh.kind === 'ghits') return;
-    if (sh.kind === 'gpromo') { var gv = readPrizes().reduce(function (a, x) { return a + x.cost * x.qty; }, 0); $('gpCalc').innerHTML = gv ? 'ทุนทั้งตู้ใหม่ <b>' + baht(gv) + '</b>' : 'ยังไม่ได้ใส่ทุนรางวัล ทุนทั้งตู้จะคงเดิม'; return; }
+    if (sh.kind === 'gpromo') { var gv = readPrizes().reduce(function (a, x) { return a + (x.qty > 0 ? x.total : 0); }, 0); $('gpCalc').innerHTML = gv ? 'ทุนทั้งตู้ใหม่ <b>' + baht(gv) + '</b>' : 'ยังไม่ได้ใส่ทุนรางวัล ทุนทั้งตู้จะคงเดิม'; return; }
     if (sh.kind === 'gacha') {
       var out0 = '';
-      var gpv = readPrizes().reduce(function (a, x) { return a + x.cost * x.qty; }, 0);
+      var gpv = readPrizes().reduce(function (a, x) { return a + (x.qty > 0 ? x.total : 0); }, 0);
       var gc = gpv, gt = parseInt($('gTickets').value, 10) || 0, gp = parseFloat($('gPrice').value) || 0;
       out0 = 'ทุนทั้งตู้ (รวมจากทุนรางวัล) <b>' + baht(gpv) + '</b>' + (gpv ? '' : ' <span class="sub">ใส่ทุนต่อชิ้นของรางวัล</span>');
       var hits = readPrizes().reduce(function (a, x) { return a + (x.big ? x.qty : 0); }, 0), out = out0 ? [out0] : [];
@@ -3063,7 +3071,7 @@ window.FX = (function () {
       return;
     }
     if (sh.kind === 'gacha') {
-      var gn = $('gName').value.trim(), gco = r2(readPrizes().reduce(function (a, x) { return a + x.cost * x.qty; }, 0)), gtk = parseInt($('gTickets').value, 10), gpr = r2(parseFloat($('gPrice').value));
+      var gn = $('gName').value.trim(), gco = r2(readPrizes().reduce(function (a, x) { return a + (x.qty > 0 ? x.total : 0); }, 0)), gtk = parseInt($('gTickets').value, 10), gpr = r2(parseFloat($('gPrice').value));
       var gpz = readPrizes().filter(function (x) { return x.name || x.qty > 0; });
       date = $('gDate').value; a = acctById(sh.acct);
       if (!gn) { shSay('ตั้งชื่อตู้ก่อน'); $('gName').focus(); return; }
@@ -3500,6 +3508,8 @@ window.FX = (function () {
     if (ev.target.classList && ev.target.classList.contains('iname')) suggest(ev.target);
     if (S.sheet && ev.target.id === 'sTotal') S.sheet.edited = $('sTotal').value !== '';
     if (S.sheet && ev.target.id === 'sPrice') S.sheet.edited = false;
+    var gr0 = ev.target.closest && ev.target.closest('#gPrizes .grow');
+    if (gr0) gr0.querySelector('.gper').textContent = perText(parseFloat(gr0.querySelector('.gtotal').value) || 0, parseInt(gr0.querySelector('.gqty').value, 10) || 0);
     calcSheet();
   });
   $('shForm').addEventListener('change', function (ev) {
