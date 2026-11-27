@@ -54,6 +54,7 @@ h1 small { display: block; font-size: 13px; font-weight: 500; color: var(--muted
 @keyframes flash { 50% { background: rgba(240, 72, 62, .14); } }
 .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .card .time { font-size: 14px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.card .cust { font-size: 17px; font-weight: 700; color: var(--red); overflow-wrap: anywhere; }
 .card .who { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .card li { font-size: 19px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
@@ -108,7 +109,7 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
     </div>
     <div class="list" id="waitList"></div>
     <details id="doneBox" hidden><summary id="doneSum">เปิดแล้ว</summary><div class="list" id="doneList"></div></details>
-    <p class="note">หน้านี้เช็กออเดอร์ใหม่ทุก 10 วินาที เมื่อซีบันทึกการขายในแอป Pocketcard ออเดอร์จะขึ้นที่นี่</p>
+    <p class="note">เมื่อซีบันทึกการขายในแอป Pocketcard ออเดอร์จะเด้งขึ้นที่นี่ทันที (ถ้าสัญญาณหลุด หน้านี้จะเช็กเองทุก 15 วินาที)</p>
     <button class="btn quiet" type="button" id="soundTest">ทดลองเสียงแจ้งเตือน</button>
   </section>
 </div>
@@ -167,7 +168,7 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
     var names = { pos: 'ออเดอร์ออนไลน์', gacha: 'ตู้สุ่ม', buf: 'บุฟเฟ่', prod: 'สินค้า' };
     return '<article class="card' + (done ? ' done' : '') + (fresh ? ' new' : '') + '">' +
       '<div class="top"><span>' + kinds.map(function (k) { return '<span class="tag ' + k + '">' + names[k] + '</span>'; }).join(' ') + '</span><span class="time">' + esc(hm(g.t)) + '</span></div>' +
-      (g.ord ? '<div class="who">ออเดอร์ #' + esc(g.no || '') + (g.cust ? ' · ' + esc(g.cust) : '') + '</div>' : '') +
+      (g.ord ? '<div class="who">ออเดอร์ #' + esc(g.no || '') + (g.cust ? ' · ' + esc(g.cust) : '') + '</div>' : g.cust ? '<div class="cust">ออเดอร์ของ ' + esc(g.cust) + '</div>' : '') +
       '<ul>' + g.lines.map(function (l) { return '<li>' + esc(l.text) + (l.sub ? ' <small>' + esc(l.sub) + '</small>' : '') + '</li>'; }).join('') + '</ul>' +
       (done ? '<button type="button" class="undo" data-undo="' + esc(g.key) + '">ยังไม่ได้เปิด (ย้ายกลับ)</button>'
             : '<button type="button" class="done-btn" data-done="' + esc(g.key) + '">เปิดเสร็จแล้ว</button>') +
@@ -200,7 +201,7 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
   function alertNew(list) {
     beep();
     if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 500]);
-    var body = list.map(function (g) { return g.lines.map(function (l) { return l.text; }).join(', '); }).join('\n');
+    var body = list.map(function (g) { return (g.cust ? g.cust + ': ' : '') + g.lines.map(function (l) { return l.text; }).join(', '); }).join('\n');
     toast('ออเดอร์ใหม่ ' + list.length + ' รายการ');
     if (window.Notification && Notification.permission === 'granted') {
       var opt = { body: body, icon: 'icons/icon-192.png', tag: 'pocketcard-order', renotify: true, vibrate: [300, 120, 300] };
@@ -236,7 +237,7 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
       S.seen = {}; all.forEach(function (g) { S.seen[g.key] = 1; });
       render(fresh);
       if (newOnes.length && started) alertNew(newOnes);
-      setLive('on', 'เชื่อมต่ออยู่ · ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()));
+      setLive('on', (rt ? 'เรียลไทม์' : 'เชื่อมต่ออยู่') + ' · ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()));
     } catch (e) {
       setLive('err', 'เชื่อมต่อไม่ได้ กำลังลองใหม่');
     }
@@ -247,7 +248,17 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
     var q = keys.length ? sb.from('days').upsert({ user_id: user.id, day: 'q:' + day, entries: [{ done: keys }] }) : sb.from('days').delete().eq('user_id', user.id).eq('day', 'q:' + day);
     q.then(function (r) { if (r && r.error) toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); });
   }
-  function startPolling() { clearInterval(timer); load(); timer = setInterval(load, 10000); }
+  var chan = null, rt = false;
+  function listen() {
+    try {
+      if (chan) { sb.removeChannel(chan); chan = null; }
+      if (!sb.channel) return;
+      chan = sb.channel('pocketcard-' + user.id, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'changed' }, function () { load(); })
+        .subscribe(function (status) { rt = status === 'SUBSCRIBED'; if (rt) load(); else if (status !== 'CLOSED') setLive('err', 'กำลังเชื่อมต่อใหม่'); });
+    } catch (e) { rt = false; }
+  }
+  function startPolling() { clearInterval(timer); listen(); load(); timer = setInterval(load, 15000); }
 
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
@@ -267,7 +278,7 @@ label span { display: block; font-size: 14px; color: var(--muted); margin-bottom
   function setUser(u) {
     user = u;
     $('app').hidden = !u; $('auth').hidden = !!u;
-    if (u) { $('aPass').value = ''; authMsg(''); startPolling(); } else { clearInterval(timer); setLive('', 'ยังไม่เชื่อมต่อ'); }
+    if (u) { $('aPass').value = ''; authMsg(''); startPolling(); } else { clearInterval(timer); if (chan) try { sb.removeChannel(chan); } catch (e) { /* ignore */ } chan = null; setLive('', 'ยังไม่เชื่อมต่อ'); }
   }
   $('pwToggle').addEventListener('click', function () {
     var show = $('aPass').type === 'password';

@@ -1002,16 +1002,27 @@ window.FX = (function () {
 
   /* ---------- storage ---------- */
   function notice(t) { $('notice').hidden = !t; $('notice').textContent = t || ''; }
+  /* tell the order-queue page (queue.html) right away that something changed */
+  var pingCh = null;
+  function pingChannel() {
+    try {
+      if (!sb || !user || !sb.channel) return null;
+      if (!pingCh || pingCh._uid !== user.id) { pingCh = sb.channel('pocketcard-' + user.id, { config: { broadcast: { self: false } } }); pingCh._uid = user.id; pingCh.subscribe(); }
+      return pingCh;
+    } catch (e) { return null; }
+  }
+  function pingOrders(day) { var c = pingChannel(); if (c) try { c.send({ type: 'broadcast', event: 'changed', payload: { day: day } }); } catch (e) { /* ignore */ } }
   function persist(date) {
     if (!sb || !user) return;
     var uidNow = user.id;
     queue = queue.then(function () {
       var d = S.days[date];
       var q = (d && d.entries.length) ? sb.from('days').upsert({ user_id: uidNow, day: date, entries: d.entries }) : sb.from('days').delete().eq('user_id', uidNow).eq('day', date);
-      return q.then(function (r) { if (r.error) throw r.error; });
+      return q.then(function (r) { if (r.error) throw r.error; pingOrders(date); });
     }).catch(function () { notice('บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'); });
   }
   async function loadData(quiet) {
+    pingChannel();
     if (!quiet) notice('กำลังโหลดข้อมูล…');
     var r = await Promise.all([
       sb.from('days').select('day,entries').order('day', { ascending: false }).limit(1000),

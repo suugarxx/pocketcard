@@ -997,6 +997,8 @@ body::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://w
 .grow, .gtier .grow { grid-template-areas: "n n n" "q c x" "p p p"; }
 .grow .gper { grid-area: p; font-size: 13px; font-weight: 600; color: var(--accent); min-height: 0; }
 .grow .gper:empty { display: none; }
+.cust-chips { margin-top: 8px; }
+.cust-chips .chip { min-height: 36px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1433,6 +1435,16 @@ window.FX = (function () {
     im.onerror = function () { URL.revokeObjectURL(url); done(null); };
     im.src = url;
   }
+  /* tell the order-queue page (queue.html) right away that something changed */
+  var pingCh = null;
+  function pingChannel() {
+    try {
+      if (!sb || !user || !sb.channel) return null;
+      if (!pingCh || pingCh._uid !== user.id) { pingCh = sb.channel('pocketcard-' + user.id, { config: { broadcast: { self: false } } }); pingCh._uid = user.id; pingCh.subscribe(); }
+      return pingCh;
+    } catch (e) { return null; }
+  }
+  function pingOrders(day) { var c = pingChannel(); if (c) try { c.send({ type: 'broadcast', event: 'changed', payload: { day: day } }); } catch (e) { /* ignore */ } }
   function persist(date) {
     if (!sb || !user) return;
     var uidNow = user.id;
@@ -1441,7 +1453,7 @@ window.FX = (function () {
       var q = (d && d.entries.length)
         ? sb.from('days').upsert({ user_id: uidNow, day: date, entries: d.entries })
         : sb.from('days').delete().eq('user_id', uidNow).eq('day', date);
-      return q.then(function (r) { if (r.error) throw r.error; });
+      return q.then(function (r) { if (r.error) throw r.error; pingOrders(date); });
     }).catch(dbError);
   }
   function persistSettings() {
@@ -1476,6 +1488,7 @@ window.FX = (function () {
     S.days = days; S.accounts = st.accounts; S.lots = st.lots; S.products = st.products; S.gdrafts = st.gdrafts; S.extra = st.extra;
     S.lots.forEach(function (l) { syncGachaCost(l); });
     S.mode = 'db';
+    pingChannel();
     var nAuto = autoReceive();
     render();
     if (nAuto) toast('เงิน TikTok ครบ ' + TT_DAYS + ' วัน ยืนยันรับเงินให้แล้ว ' + nAuto + ' รายการ');
@@ -2093,6 +2106,7 @@ window.FX = (function () {
   function entryRow(e, date) {
     var isIn = e.type === 'income', open = S.rowOpen === e.id;
     var ac = acctById(acctOf(e)), lot = e.lot ? lotById(e.lot) : null, ti = entryTitle(e), subs = [];
+    if (e.cust) subs.push('ออเดอร์ ' + esc(e.cust));
     if (hm(e.t)) subs.push(hm(e.t));
     subs.push(esc(ac ? ac.name : 'บัญชีที่ลบแล้ว'));
     if (ti.t === e.cat && e.note) subs.push(esc(e.note));
@@ -2542,7 +2556,7 @@ window.FX = (function () {
         '<button type="button" class="chip" data-ch="transfer" aria-pressed="false">โอนเข้าบัญชี</button>' +
         '<button type="button" class="chip" data-ch="tiktok" aria-pressed="false">TikTok (รอเงินเข้า)</button></div></div>' +
       fld('sDate', 'วันที่', '<input class="input" id="sDate" type="date" value="' + ymd(new Date()) + '">') +
-      '<button class="btn-main" type="submit">บันทึกการสุ่ม</button>';
+      custField() + '<button class="btn-main" type="submit">บันทึกการสุ่ม</button>';
     showSheet(); calcSheet();
     setTimeout(function () { $('sQty').select(); }, 50);
   }
@@ -2872,6 +2886,20 @@ window.FX = (function () {
     showSheet(); calcSheet();
     setTimeout(function () { (l ? $('bName') : $('bName')).focus(); }, 50);
   }
+  /* order name (e.g. "พี่เวอ") shown on the order-queue page and in the report */
+  function recentCusts() {
+    var seen = {}, list = [];
+    Object.keys(S.days).sort().reverse().forEach(function (d) {
+      S.days[d].entries.slice().reverse().forEach(function (e) { var c = (e.cust || '').trim(); if (c && !seen[c] && list.length < 6) { seen[c] = 1; list.push(c); } });
+    });
+    return list;
+  }
+  function custField() {
+    var rc = recentCusts();
+    return '<div class="field"><label class="lbl" for="sCust">ชื่อออเดอร์ / ลูกค้า (ไม่บังคับ)</label><input class="input" id="sCust" type="text" autocomplete="off" maxlength="40" placeholder="เช่น พี่เวอ">' +
+      (rc.length ? '<div class="chips cust-chips">' + rc.map(function (c) { return '<button type="button" class="chip" data-cust="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function takeCust(e) { var el = $('sCust'), c = el ? el.value.trim() : ''; if (c) e.cust = c; return e; }
   function openSell(id) {
     if (S.mode === 'loading') return;
     var l = lotById(id); if (!l) return;
@@ -2888,7 +2916,7 @@ window.FX = (function () {
           '<button type="button" class="chip" data-ch="transfer" aria-pressed="false">โอนเข้าบัญชี</button>' +
           '<button type="button" class="chip" data-ch="tiktok" aria-pressed="false">TikTok (รอเงินเข้า)</button></div></div>' +
         fld('sDate', 'วันที่ขาย', '<input class="input" id="sDate" type="date" value="' + ymd(new Date()) + '">') +
-        '<button class="btn-main" type="submit">บันทึกการขาย</button>';
+        custField() + '<button class="btn-main" type="submit">บันทึกการขาย</button>';
       showSheet();
       setTimeout(function () { $('sTotal').focus(); }, 50);
       return;
@@ -2942,7 +2970,7 @@ window.FX = (function () {
         '<button type="button" class="chip" data-ch="transfer" aria-pressed="false">โอนเข้าบัญชี</button>' +
         '<button type="button" class="chip" data-ch="tiktok" aria-pressed="false">TikTok (รอเงินเข้า)</button></div></div>' +
       fld('sDate', 'วันที่ขาย', '<input class="input" id="sDate" type="date" value="' + ymd(new Date()) + '">') +
-      '<button class="btn-main" type="submit">บันทึกการขาย</button>';
+      custField() + '<button class="btn-main" type="submit">บันทึกการขาย</button>';
   }
   function openSellDirect(prodId) {
     if (S.mode === 'loading') return;
@@ -3121,6 +3149,7 @@ window.FX = (function () {
       if (hsum) entry.hits = hits;
       if (!sh.edited) entry.unitPrice = r2(gtot / gq);
       if (sh.ch === 'tiktok') entry.pending = true;
+      takeCust(entry);
       var sday = S.days[date] || { entries: [] };
       S.days[date] = { entries: sday.entries.concat([entry]) };
       var sd0 = parseYmd(date); S.y = sd0.getFullYear(); S.m = sd0.getMonth();
@@ -3225,6 +3254,7 @@ window.FX = (function () {
       if (!a) { shSay('ยังไม่มีบัญชี'); return; }
       entry = { id: uid(), type: 'income', amount: st2, cat: sh.ch === 'tiktok' ? 'ขายผ่าน TikTok Shop' : 'ขายกล่องและซองการ์ด', method: a.kind === 'bank' ? 'transfer' : 'cash', acct: a.id, ref: '', note: $('sNote').value.trim(), t: Date.now(), lot: sh.lot };
       if (sh.ch === 'tiktok') entry.pending = true;
+      takeCust(entry);
     } else {
       var q = parseInt($('sQty').value, 10), tot = r2(parseFloat($('sTotal').value));
       date = $('sDate').value;
@@ -3237,6 +3267,7 @@ window.FX = (function () {
       if (sh.direct) { delete entry.lot; delete entry.item; entry.prod = sh.direct; }
       var pv = parseFloat($('sPrice').value); if (!sh.edited && pv > 0) entry.unitPrice = r2(pv);
       if (sh.ch === 'tiktok') entry.pending = true;
+      takeCust(entry);
     }
     var day = S.days[date] || { entries: [] };
     S.days[date] = { entries: day.entries.concat([entry]) };
@@ -3307,7 +3338,7 @@ window.FX = (function () {
       fld('bAmt', 'ราคาที่ขาย (บาท)', '<input class="input" id="bAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + bufPrice(k) + '">') +
       chChips('รับเงินทางไหน', 0, true) +
       fld('bDate', 'วันที่ขาย', '<input class="input" id="bDate" type="date" value="' + ymd(now) + '">') +
-      '<button class="btn-main" type="submit">บันทึกการขาย</button>';
+      custField() + '<button class="btn-main" type="submit">บันทึกการขาย</button>';
     drawBufHit(); showSheet();
   }
   function drawBufHit() {
@@ -3344,6 +3375,7 @@ window.FX = (function () {
       if (!(amt >= 0) || !isFinite(amt)) { shSay('ใส่ราคาที่ขาย'); return; }
       e = { id: uid(), type: 'income', amount: amt, cat: BUF_CAT, method: a.kind === 'bank' ? 'transfer' : 'cash', acct: a.id, ref: '', note: 'บุฟเฟ่ ' + T.name + ' ได้ ' + sh.hit, buf: k, hit: sh.hit, t: Date.now() };
       if (sh.ch === 'tiktok') { e.ch = 'tiktok'; e.pending = true; }
+      takeCust(e);
     } else {
       var nb = parseInt($('bBoxes').value, 10), cost = parseFloat($('bCost').value), hits = {}, sum = 0;
       if (!(nb >= 1)) { shSay('ใส่จำนวน Box'); return; }
@@ -3531,6 +3563,7 @@ window.FX = (function () {
       return;
     }
     if (b.dataset.pk) { pickProduct(b.dataset.pk); return; }
+    if (b.dataset.cust != null && $('sCust')) { $('sCust').value = b.dataset.cust; return; }
     if (b.dataset.cat2) { sh.cat = sh.cat === b.dataset.cat2 ? '' : b.dataset.cat2; drawCatChips(sh.kind === 'pview' ? 'pvCat' : 'npCat'); return; }
     if (b.id === 'pvPhoto') { S.imgFor = sh.prod; $('imgPick').value = ''; $('imgPick').click(); return; }
     if (b.id === 'pvPhotoDel') { delete S.imgs[sh.prod]; persistImg(sh.prod); var kp0 = sh.prod; render(); openProduct(kp0); toast('ลบรูปแล้ว'); return; }

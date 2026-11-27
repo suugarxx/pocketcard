@@ -1,5 +1,5 @@
 // เก็บหน้าแอปไว้ในเครื่อง เพื่อให้เปิดเร็วและเปิดจากหน้าจอโฮมได้ ข้อมูลบัญชียังโหลดจาก Supabase ทุกครั้ง
-const CACHE = 'card-shop-v13';
+const CACHE = 'card-shop-v14';
 const SHELL = ['./', 'index.html', 'pos.html', 'queue.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
